@@ -50,7 +50,6 @@
       <div style="overflow-x:auto"><table>
         <thead><tr>
           <th>IGN</th>
-          <th class="hide-sm admin-only" data-i18n="auth.email"></th>
           <th class="hide-sm" data-i18n="admin.since"></th>
           <th data-i18n="admin.role"></th>
           <th data-i18n="admin.temp"></th>
@@ -109,7 +108,7 @@ const roles = () => Object.values(common.ROLES).sort((a, b) => a.sort - b.sort);
 
 async function load() {
   const { data, error } = await sb.rpc("list_members");
-  if (error) { document.getElementById("rows").innerHTML = `<tr><td colspan="8"><div class="msg err">${errText(error)}</div></td></tr>`; return; }
+  if (error) { document.getElementById("rows").innerHTML = `<tr><td colspan="7"><div class="msg err">${errText(error)}</div></td></tr>`; return; }
   people = data;
   render();
 }
@@ -136,7 +135,7 @@ function render() {
   const q = document.getElementById("search").value.trim().toLowerCase();
   const list = people
     .filter((p) => filter === "all" || p.role === filter)
-    .filter((p) => !q || (p.display_name || "").toLowerCase().includes(q) || (p.email || "").toLowerCase().includes(q))
+    .filter((p) => !q || (p.display_name || "").toLowerCase().includes(q))
     // neue Besucher zuerst
     .sort((a, b) => (a.role === "visitor" ? 0 : 1) - (b.role === "visitor" ? 0 : 1));
   const opts = (sel, withNone) =>
@@ -150,7 +149,6 @@ function render() {
     const tempActive = p.temp_role && p.temp_until && new Date(p.temp_until) > new Date();
     return `<tr data-id="${p.id}">
       <td><b>${esc(p.display_name)}</b>${p.role === "visitor" ? ` <span class="role-pill" style="background:var(--peach)">${t("admin.new")}</span>` : ""}${self ? ` <small>(${t("admin.you")})</small>` : ""}</td>
-      ${me.is_admin ? `<td class="hide-sm">${esc(p.email)}</td>` : ""}
       <td class="hide-sm">${esc(new Date(p.created_at).toLocaleDateString(locale))}</td>
       <td><select data-f="role" ${dis}>${opts(p.role)}</select></td>
       <td><div class="temp">
@@ -165,7 +163,7 @@ function render() {
       <td><input type="checkbox" data-f="admin" ${p.is_admin ? "checked" : ""} ${!me.is_admin ? "disabled" : self ? `disabled title="${esc(tr("admin.selfAdmin"))}"` : ""}></td>
       <td class="state"></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="8">${t("admin.nobody")}</td></tr>`;
+  }).join("") || `<tr><td colspan="7">${t("admin.nobody")}</td></tr>`;
 
   document.querySelectorAll("#rows tr[data-id]").forEach((row) => {
     const id = row.dataset.id;
