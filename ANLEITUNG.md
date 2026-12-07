@@ -49,6 +49,9 @@ Das sind die Startwerte. Die Häkchen kannst du unten auf der Seite **Rechte** j
   Danach gilt automatisch wieder die normale Rolle.
 - **Admin** ist ein Häkchen zusätzlich zur Rolle: Admins dürfen alles und Rechte vergeben.
   Die eigenen Admin-Rechte kann man sich nicht selbst nehmen.
+- **Rechte vergeben** ist ein kleineres Häkchen: Diese Leute dürfen Rollen und 24-h-Rollen verteilen,
+  aber keine Admins ändern, niemanden zum Admin machen, sich selbst keine Rolle geben,
+  die Rechte-Tabelle nicht ändern und keine E-Mail-Adressen sehen.
 - Im Chat kann jeder seine eigenen Nachrichten löschen, Admins alle.
 
 Die Rechte werden in der Datenbank geprüft (Row Level Security), nicht nur auf der Webseite.
