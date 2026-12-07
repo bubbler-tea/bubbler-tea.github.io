@@ -169,6 +169,10 @@
   .result h3 { margin: 0; font-size: 1.15rem; }
   .result small { color: var(--sugar-soft); }
   .place { font-weight: 700; font-size: 1.3rem; }
+  .result h3 a { color: inherit; text-decoration: none; }
+  .result h3 a:hover { text-decoration: underline; }
+  .honor { display: inline-block; background: var(--card); border-radius: 999px; padding: 6px 16px; box-shadow: var(--shadow); font-weight: 600; margin: 0 0 16px; }
+  .more { text-align: center; margin-top: 22px; }
 
   /* Schedule */
   #termine { background: linear-gradient(180deg, var(--cream), #F2ECF8); }
@@ -290,7 +294,7 @@
       <div class="about-grid">
         <div class="stat"><b>2026</b><span data-i18n="about.founded"></span></div>
         <div class="stat"><b id="player-count">5</b><span data-i18n="about.players"></span></div>
-        <div class="stat"><b>4</b><span data-i18n="about.tournaments"></span></div>
+        <div class="stat"><b id="tourney-count">4</b><span data-i18n="about.tournaments"></span></div>
         <div class="stat"><div class="flags" id="flags"></div><span id="country-count">6</span> <span data-i18n="about.countries"></span></div>
       </div>
     </div>
@@ -310,7 +314,9 @@
     <div class="wrap">
       <h2 data-i18n="results.title"></h2>
       <p class="lead" data-i18n="results.lead"></p>
+      <p class="honor">🎓 <span data-i18n="results.badge"></span></p>
       <div class="results" id="results"></div>
+      <p class="more"><a class="btn sendou-link" data-path="/results" href="https://sendou.ink/t/bubbler-tea/results" target="_blank" rel="noopener" data-i18n="results.all"></a></p>
     </div>
   </section>
 
@@ -341,6 +347,10 @@
         <a class="social" href="https://discord.gg/YcX6UQyG9" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
           Discord
+        </a>
+        <a class="social sendou-link" href="https://sendou.ink/t/bubbler-tea" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8B6FD6"/><path d="M15.8 8.2c-.8-1-2.2-1.6-3.8-1.6-2.1 0-3.7 1.1-3.7 2.8 0 3.6 7.6 2 7.6 5.3 0 1.6-1.6 2.8-3.9 2.8-1.7 0-3.1-.7-4-1.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          sendou.ink
         </a>
       </div>
       <p data-i18n="contact.looking"></p>
@@ -381,11 +391,14 @@ const COUNTRIES = ["fi", "it", "de", "gb", "ch", "es"];
 
 // medal: "gold" | "silver" | "bronze" | "" (leer = keine Medaille)
 // place: Zahl (wird übersetzt, z. B. "1. Platz") oder Text wie "Top 8"
+// url = Link zur Turnierseite auf sendou.ink (optional). tier = sendou-Stufe (optional)
+// Neue Ergebnisse von https://sendou.ink/t/bubbler-tea/results hier oben einfügen.
+const SENDOU = "https://sendou.ink/t/bubbler-tea";
 const RESULTS = [
-  { medal: "gold",   name: "Platzhalter Cup #1",       date: "2026-10-18", place: 1, teams: 16 },
-  { medal: "silver", name: "Platzhalter Open",         date: "2026-08-30", place: 2, teams: 32 },
-  { medal: "bronze", name: "Platzhalter Ink Battle",   date: "2026-06-14", place: 3, teams: 24 },
-  { medal: "",       name: "Platzhalter Newcomer Cup", date: "2026-04-05", place: "Top 8", teams: 20 },
+  { medal: "gold",   name: "Academy Showcase Season 9",            date: "2026-11-29", place: 1, teams: 8,  tier: "C",  url: "https://sendou.ink/to/4681/teams/107089" },
+  { medal: "silver", name: "7 Seas #12",                           date: "2026-11-22", place: 2, teams: 14, tier: "C+", url: "https://sendou.ink/to/4764/teams/106014" },
+  { medal: "",       name: "Breakfast on a Budget #2",             date: "2026-11-15", place: 5, teams: 8,  tier: "B",  url: "https://sendou.ink/to/4831/teams/104400" },
+  { medal: "gold",   name: "SBA Mid-Season Tournament – Season 9", date: "2026-11-08", place: 1, teams: 8,  tier: "C",  url: "https://sendou.ink/to/4680/teams/101982" },
 ];
 
 // Datum als JJJJ-MM-TT. Vergangene Termine werden automatisch ausgegraut.
@@ -437,6 +450,8 @@ document.getElementById("flags").innerHTML = COUNTRIES.filter((c) => FLAGS[c]).m
   `<svg class="flag" viewBox="0 0 18 12" role="img" aria-label="${esc(regionName(c))}"><title>${esc(regionName(c))}</title>${FLAGS[c]}</svg>`).join("");
 document.getElementById("country-count").textContent = COUNTRIES.length;
 document.getElementById("player-count").textContent = PLAYERS.length;
+document.getElementById("tourney-count").textContent = RESULTS.length;
+document.querySelectorAll("a.sendou-link").forEach((a) => (a.href = a.dataset.path ? SENDOU + a.dataset.path : SENDOU));
 
 const medals = { gold: "🥇", silver: "🥈", bronze: "🥉", "": "🧋" };
 const fmtDate = (iso, opts) => new Date(iso + "T12:00:00").toLocaleDateString(locale, opts);
@@ -445,8 +460,8 @@ document.getElementById("results").innerHTML = RESULTS.map((r) => `
   <div class="result ${r.medal}">
     <div class="medal">${medals[r.medal]}</div>
     <div>
-      <h3>${esc(r.name)}</h3>
-      <small>${esc(fmtDate(r.date, { day: "numeric", month: "long", year: "numeric" }))} · ${r.teams} ${th("results.teams")}</small>
+      <h3>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}</h3>
+      <small>${esc(fmtDate(r.date, { day: "numeric", month: "long", year: "numeric" }))} · ${r.teams} ${th("results.teams")}${r.tier ? ` · ${esc(r.tier)}-Tier` : ""}</small>
     </div>
     <div class="place">${typeof r.place === "number" ? th("results.place", { n: r.place }) : esc(pick(r.place))}</div>
   </div>`).join("");

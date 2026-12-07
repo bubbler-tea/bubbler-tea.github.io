@@ -54,6 +54,8 @@
     "results.lead":  ["Unsere bisherigen Platzierungen.", "Our placements so far.", "Tähänastiset sijoituksemme.", "I nostri piazzamenti finora.", "Nuestras posiciones hasta ahora.", "これまでの成績です。"],
     "results.place": ["{n}. Platz", "Place {n}", "{n}. sija", "{n}° posto", "{n}.º puesto", "{n}位"],
     "results.teams": ["Teams", "teams", "joukkuetta", "team", "equipos", "チーム"],
+    "results.all":   ["Alle Ergebnisse auf sendou.ink", "All results on sendou.ink", "Kaikki tulokset sendou.inkissä", "Tutti i risultati su sendou.ink", "Todos los resultados en sendou.ink", "sendou.inkで全成績を見る"],
+    "results.badge": ["Season 9 SBA Valedictorians", "Season 9 SBA Valedictorians", "Season 9 SBA Valedictorians", "Season 9 SBA Valedictorians", "Season 9 SBA Valedictorians", "Season 9 SBA Valedictorians"],
     "sched.title": ["Termine", "Schedule", "Aikataulu", "Calendario", "Calendario", "スケジュール"],
     "sched.lead": [
       "Wann ihr uns spielen seht. Alle Zeiten in mitteleuropäischer Zeit (MEZ/MESZ).",
