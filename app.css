@@ -27,6 +27,7 @@ nav {
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; text-decoration: none; color: var(--sugar); }
 .brand span.cup { font-size: 1.6rem; }
+.logo-img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 .navlinks { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; align-items: center; }
 .navlinks a { text-decoration: none; color: var(--sugar); font-weight: 500; padding: 6px 14px; border-radius: 999px; }
 .navlinks a:hover, .navlinks a.active { background: var(--milk); }

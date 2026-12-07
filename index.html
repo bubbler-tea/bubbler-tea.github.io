@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubbler Tea · Splatoon Team</title>
 <meta name="description" content="Bubbler Tea – ein Splatoon-Team. Spieler, Erfolge, Termine und Kontakt.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧋</text></svg>">
+<link rel="icon" type="image/png" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -48,6 +48,8 @@
   }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; text-decoration: none; color: var(--sugar); white-space: nowrap; }
   .brand svg { width: 38px; height: 38px; }
+  .logo-img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+  .hero-logo { border-radius: 50%; border: 6px solid #fff; }
   .links { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
   .links a {
     text-decoration: none; color: var(--sugar); font-weight: 500;
@@ -271,7 +273,7 @@
 </svg>
 
 <nav>
-  <a class="brand" href="#top"><svg><use href="#logo"/></svg> Bubbler Tea</a>
+  <a class="brand" href="#top"><img class="logo-img" src="img/logo.png" alt=""> Bubbler Tea</a>
   <div class="links">
     <a href="#ueber" data-i18n="nav.about"></a>
     <a href="#team" data-i18n="nav.team"></a>
@@ -286,7 +288,7 @@
 
 <header class="hero" id="top">
   <div>
-    <svg class="hero-logo" viewBox="0 0 120 140" role="img" aria-label="Bubbler Tea Logo"><use href="#logo"/></svg>
+    <img class="hero-logo" src="img/logo.png" alt="Bubbler Tea Logo">
     <h1>Bubbler Tea</h1>
     <p class="tagline" data-i18n="hero.tagline"></p>
     <a class="btn" href="#team" data-i18n="hero.meet"></a>
