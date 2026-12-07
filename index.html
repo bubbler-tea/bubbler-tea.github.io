@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubbler Tea · Splatoon Team</title>
+<meta name="description" content="Bubbler Tea – ein Splatoon-Team. Spieler, Erfolge, Termine und Kontakt.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧋</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FFF8EF;
+    --milk: #EED9C4;
+    --milk-dark: #D9BC9F;
+    --sugar: #5A3B2C;
+    --sugar-soft: #8A6552;
+    --taro: #B9A0DA;
+    --taro-dark: #7E62A8;
+    --matcha: #A9CB84;
+    --matcha-dark: #5E8A3A;
+    --peach: #F6B9A3;
+    --pearl: #3B2620;
+    --card: #FFFFFF;
+    --radius: 26px;
+    --shadow: 0 8px 0 rgba(90, 59, 44, .12);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+  body {
+    margin: 0;
+    font-family: "Fredoka", "Segoe UI Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    color: var(--sugar);
+    background: var(--cream);
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  html[data-lang="de"] [lang="en"], html[data-lang="en"] [lang="de"] { display: none !important; }
+
+  /* ---------- Nav ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px clamp(16px, 4vw, 48px);
+    background: rgba(255, 248, 239, .9);
+    backdrop-filter: blur(8px);
+    border-bottom: 3px dashed var(--milk);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; text-decoration: none; color: var(--sugar); }
+  .brand svg { width: 38px; height: 38px; }
+  .links { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+  .links a {
+    text-decoration: none; color: var(--sugar); font-weight: 500;
+    padding: 6px 14px; border-radius: 999px; transition: background .2s;
+  }
+  .links a:hover { background: var(--milk); }
+  .lang {
+    display: flex; background: var(--milk); border-radius: 999px; padding: 4px;
+  }
+  .lang button {
+    border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--sugar);
+    padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--sugar); color: var(--cream); }
+  @media (max-width: 760px) { .links { display: none; } .lang { margin-left: auto; } }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    min-height: 82vh;
+    display: grid; place-items: center; text-align: center;
+    padding: 60px 20px 120px;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(185,160,218,.45) 0 120px, transparent 121px),
+      radial-gradient(circle at 88% 30%, rgba(169,203,132,.45) 0 90px, transparent 91px),
+      radial-gradient(circle at 75% 85%, rgba(246,185,163,.45) 0 140px, transparent 141px),
+      linear-gradient(180deg, var(--cream), var(--milk));
+    overflow: hidden;
+  }
+  .hero > div { position: relative; z-index: 1; }
+  .hero-logo { width: min(260px, 55vw); filter: drop-shadow(0 10px 0 rgba(90,59,44,.15)); animation: bob 4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-12px) rotate(-3deg); } }
+  .hero h1 {
+    font-size: clamp(3rem, 10vw, 6.5rem); line-height: 1; margin: 18px 0 8px;
+    color: var(--sugar);
+    text-shadow: 4px 4px 0 var(--taro), 8px 8px 0 var(--matcha);
+    letter-spacing: -1px;
+  }
+  .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); color: var(--sugar-soft); max-width: 640px; margin: 0 auto 28px; }
+  .btn {
+    display: inline-block; text-decoration: none; font-weight: 600;
+    padding: 14px 28px; border-radius: 999px; margin: 6px;
+    background: var(--sugar); color: var(--cream);
+    box-shadow: 0 6px 0 var(--pearl); transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(3px); box-shadow: 0 3px 0 var(--pearl); }
+  .btn.alt { background: var(--taro); color: var(--sugar); box-shadow: 0 6px 0 var(--taro-dark); }
+  .btn.alt:hover { box-shadow: 0 3px 0 var(--taro-dark); }
+  .pearl {
+    position: absolute; bottom: -40px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #6d4a3e, var(--pearl) 60%);
+    opacity: .75; animation: rise linear infinite;
+  }
+  @keyframes rise { to { transform: translateY(-105vh); opacity: 0; } }
+  .wave { position: absolute; bottom: -1px; left: 0; width: 100%; height: 70px; }
+
+  /* ---------- Sections ---------- */
+  section { padding: 80px clamp(16px, 5vw, 64px); }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h2 {
+    font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 8px;
+    display: inline-block; position: relative;
+  }
+  h2::after {
+    content: ""; position: absolute; left: -6px; right: -6px; bottom: 6px; height: 14px;
+    background: var(--taro); opacity: .5; border-radius: 999px; z-index: -1;
+  }
+  .lead { color: var(--sugar-soft); margin: 0 0 36px; font-size: 1.1rem; }
+  .placeholder-note {
+    display: inline-block; font-size: .85rem; background: #FFF1B8; color: #7a5b00;
+    padding: 3px 10px; border-radius: 999px; margin-left: 8px; vertical-align: middle;
+  }
+
+  /* About */
+  .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+  .stat {
+    background: var(--card); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow);
+    border: 3px solid var(--milk);
+  }
+  .stat b { display: block; font-size: 2rem; color: var(--taro-dark); }
+
+  /* Players */
+  #team { background: var(--milk); }
+  .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px; }
+  .player {
+    background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+    transition: transform .2s;
+  }
+  .player:hover { transform: translateY(-6px) rotate(-1deg); }
+  .player-top { height: 120px; display: grid; place-items: center; position: relative; }
+  .player-top svg { width: 92px; height: 92px; }
+  .player:nth-child(5n+1) .player-top { background: var(--taro); }
+  .player:nth-child(5n+2) .player-top { background: var(--matcha); }
+  .player:nth-child(5n+3) .player-top { background: var(--peach); }
+  .player:nth-child(5n+4) .player-top { background: var(--milk-dark); }
+  .player:nth-child(5n+5) .player-top { background: #9FD3D1; }
+  .badge {
+    position: absolute; top: 10px; right: 10px; font-size: .75rem; font-weight: 700;
+    background: var(--sugar); color: var(--cream); padding: 3px 10px; border-radius: 999px;
+  }
+  .player-body { padding: 16px 20px 20px; }
+  .player-body h3 { margin: 0; font-size: 1.4rem; }
+  .role { color: var(--taro-dark); font-weight: 600; margin-bottom: 10px; }
+  .player dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: .95rem; }
+  .player dt { color: var(--sugar-soft); }
+  .player dd { margin: 0; font-weight: 500; }
+  .quote { margin: 12px 0 0; font-style: italic; color: var(--sugar-soft); font-size: .92rem; }
+
+  /* Results */
+  .results { display: grid; gap: 14px; }
+  .result {
+    display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 16px;
+    background: var(--card); border-radius: 20px; padding: 14px 20px; box-shadow: var(--shadow);
+    border-left: 10px solid var(--matcha);
+  }
+  .result.gold { border-left-color: #E9C25A; }
+  .result.silver { border-left-color: #C9C4CF; }
+  .result.bronze { border-left-color: #D49A6A; }
+  .medal { font-size: 2.2rem; text-align: center; }
+  .result h3 { margin: 0; font-size: 1.15rem; }
+  .result small { color: var(--sugar-soft); }
+  .place { font-weight: 700; font-size: 1.3rem; }
+
+  /* Schedule */
+  #termine { background: linear-gradient(180deg, var(--cream), #F2ECF8); }
+  .sched-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  .panel { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+  .panel h3 { margin: 0 0 14px; }
+  .event { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 2px dashed var(--milk); }
+  .event:first-of-type { border-top: 0; }
+  .date {
+    flex: 0 0 64px; text-align: center; background: var(--taro); border-radius: 16px; padding: 6px 0;
+    font-weight: 700; line-height: 1.1;
+  }
+  .date span { display: block; font-size: 1.5rem; }
+  .date.train { background: var(--matcha); }
+  .event p { margin: 0; }
+  .event small { color: var(--sugar-soft); }
+  .event.past { opacity: .45; }
+
+  /* Contact */
+  #kontakt { background: var(--sugar); color: var(--cream); text-align: center; }
+  #kontakt h2::after { background: var(--taro-dark); }
+  #kontakt .lead { color: var(--milk); }
+  .socials { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin: 10px 0 34px; }
+  .social {
+    display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600;
+    background: var(--cream); color: var(--sugar); padding: 12px 22px; border-radius: 999px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .15s;
+  }
+  .social:hover { transform: translateY(-3px); }
+  .social svg { width: 22px; height: 22px; }
+  .recruit { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .recruit span { background: var(--matcha); color: var(--sugar); padding: 6px 16px; border-radius: 999px; font-weight: 600; }
+
+  footer { background: var(--pearl); color: var(--milk-dark); text-align: center; padding: 26px 16px; font-size: .88rem; }
+  footer p { margin: 4px 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Wiederverwendbare Grafiken -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 120 140">
+      <!-- Strohhalm -->
+      <rect x="66" y="2" width="12" height="52" rx="6" transform="rotate(14 72 28)" fill="#7E62A8"/>
+      <!-- Deckel -->
+      <ellipse cx="60" cy="38" rx="46" ry="10" fill="#FFF8EF" stroke="#5A3B2C" stroke-width="4"/>
+      <!-- Becher -->
+      <path d="M16 40 L26 128 Q60 140 94 128 L104 40 Z" fill="#EED9C4" stroke="#5A3B2C" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Tinten-Klecks Welle -->
+      <path d="M19 64 Q32 56 42 66 T64 64 T86 66 T101 62 L98 92 Q60 100 22 92 Z" fill="#B9A0DA"/>
+      <circle cx="30" cy="96" r="4" fill="#B9A0DA"/>
+      <circle cx="88" cy="99" r="3" fill="#B9A0DA"/>
+      <!-- Augen -->
+      <circle cx="46" cy="78" r="5" fill="#3B2620"/>
+      <circle cx="74" cy="78" r="5" fill="#3B2620"/>
+      <circle cx="47.5" cy="76.5" r="1.6" fill="#fff"/>
+      <circle cx="75.5" cy="76.5" r="1.6" fill="#fff"/>
+      <path d="M54 86 Q60 91 66 86" stroke="#3B2620" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- Perlen -->
+      <circle cx="38" cy="116" r="7" fill="#3B2620"/>
+      <circle cx="54" cy="121" r="7" fill="#3B2620"/>
+      <circle cx="70" cy="120" r="7" fill="#3B2620"/>
+      <circle cx="84" cy="114" r="6" fill="#3B2620"/>
+      <circle cx="46" cy="106" r="6" fill="#3B2620"/>
+      <circle cx="76" cy="105" r="5" fill="#3B2620"/>
+    </symbol>
+    <symbol id="avatar" viewBox="0 0 100 100">
+      <path d="M50 8 C24 8 12 30 14 52 C15 64 22 70 22 70 L18 90 L32 78 L40 92 L50 78 L60 92 L68 78 L82 90 L78 70 C78 70 85 64 86 52 C88 30 76 8 50 8 Z" fill="#FFF8EF" stroke="#5A3B2C" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="38" cy="46" rx="7" ry="9" fill="#3B2620"/>
+      <ellipse cx="62" cy="46" rx="7" ry="9" fill="#3B2620"/>
+      <circle cx="40" cy="43" r="2.5" fill="#fff"/>
+      <circle cx="64" cy="43" r="2.5" fill="#fff"/>
+      <ellipse cx="28" cy="58" rx="6" ry="3.5" fill="#F6B9A3"/>
+      <ellipse cx="72" cy="58" rx="6" ry="3.5" fill="#F6B9A3"/>
+    </symbol>
+  </defs>
+</svg>
+
+<nav>
+  <a class="brand" href="#top"><svg><use href="#logo"/></svg> Bubbler Tea</a>
+  <div class="links">
+    <a href="#ueber"><span lang="de">Über uns</span><span lang="en">About</span></a>
+    <a href="#team">Team</a>
+    <a href="#erfolge"><span lang="de">Erfolge</span><span lang="en">Results</span></a>
+    <a href="#termine"><span lang="de">Termine</span><span lang="en">Schedule</span></a>
+    <a href="#kontakt"><span lang="de">Kontakt</span><span lang="en">Contact</span></a>
+    <a href="comps.html">🔒 Comps</a>
+  </div>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-set="de" aria-pressed="true">DE</button>
+    <button type="button" data-set="en" aria-pressed="false">EN</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div>
+    <svg class="hero-logo" viewBox="0 0 120 140" role="img" aria-label="Bubbler Tea Logo"><use href="#logo"/></svg>
+    <h1>Bubbler Tea</h1>
+    <p class="tagline">
+      <span lang="de">Süß im Becher, gefährlich auf der Karte. Wir sind ein Splatoon-Team, das mit Tinte und Tapioka gewinnt.</span>
+      <span lang="en">Sweet in the cup, dangerous on the map. We're a Splatoon team winning with ink and tapioca.</span>
+    </p>
+    <a class="btn" href="#team"><span lang="de">Lerne das Team kennen</span><span lang="en">Meet the team</span></a>
+    <a class="btn alt" href="#kontakt"><span lang="de">Scrim anfragen</span><span lang="en">Request a scrim</span></a>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 40 Q150 0 300 35 T600 35 T900 35 T1200 30 V70 H0 Z" fill="#FFF8EF"/>
+  </svg>
+</header>
+
+<main>
+  <!-- ÜBER UNS -->
+  <section id="ueber">
+    <div class="wrap">
+      <h2><span lang="de">Über uns</span><span lang="en">About us</span></h2>
+      <p class="lead">
+        <span lang="de">Bubbler Tea gibt es seit 2025. Wir spielen Turniere, Scrims und vor allem zusammen, mit viel Spaß und noch mehr Tinte.</span>
+        <span lang="en">Bubbler Tea was founded in 2025. We play tournaments, scrims and, above all, together, with lots of fun and even more ink.</span>
+      </p>
+      <div class="about-grid">
+        <div class="stat"><b>2025</b><span lang="de">gegründet</span><span lang="en">founded</span></div>
+        <div class="stat"><b>5</b><span lang="de">Spieler im Kader</span><span lang="en">players on the roster</span></div>
+        <div class="stat"><b>4</b><span lang="de">Turniere gespielt</span><span lang="en">tournaments played</span></div>
+        <div class="stat"><b>🇩🇪 / 🌍</b><span lang="de">Deutsch &amp; Englisch</span><span lang="en">German &amp; English</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="team">
+    <div class="wrap">
+      <h2>Team</h2>
+      <p class="lead">
+        <span lang="de">Fünf Perlen, ein Becher.</span>
+        <span lang="en">Five pearls, one cup.</span>
+      </p>
+      <div class="players" id="players"></div>
+    </div>
+  </section>
+
+  <!-- ERFOLGE -->
+  <section id="erfolge">
+    <div class="wrap">
+      <h2><span lang="de">Turniere &amp; Erfolge</span><span lang="en">Tournaments &amp; results</span></h2>
+      <p class="lead">
+        <span lang="de">Unsere bisherigen Platzierungen.</span>
+        <span lang="en">Our placements so far.</span>
+      </p>
+      <div class="results" id="results"></div>
+    </div>
+  </section>
+
+  <!-- TERMINE -->
+  <section id="termine">
+    <div class="wrap">
+      <h2><span lang="de">Termine</span><span lang="en">Schedule</span></h2>
+      <p class="lead">
+        <span lang="de">Wann ihr uns spielen seht. Alle Zeiten in deutscher Zeit (MEZ/MESZ).</span>
+        <span lang="en">When you can catch us playing. All times in German time (CET/CEST).</span>
+      </p>
+      <div class="sched-grid">
+        <div class="panel">
+          <h3><span lang="de">Kommende Matches</span><span lang="en">Upcoming matches</span></h3>
+          <div id="events"></div>
+        </div>
+        <div class="panel">
+          <h3><span lang="de">Feste Trainings</span><span lang="en">Weekly practice</span></h3>
+          <div id="training"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KONTAKT -->
+  <section id="kontakt">
+    <div class="wrap">
+      <h2><span lang="de">Kontakt &amp; Join us</span><span lang="en">Contact &amp; join us</span></h2>
+      <p class="lead">
+        <span lang="de">Lust auf einen Scrim oder willst du mitspielen? Schreib uns auf Discord!</span>
+        <span lang="en">Up for a scrim or want to join? Hit us up on Discord!</span>
+      </p>
+      <div class="socials">
+        <a class="social" href="https://discord.gg/PLATZHALTER" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+          Discord
+        </a>
+        <a class="social" href="https://www.youtube.com/@PLATZHALTER" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8Z"/><path fill="#fff" d="M9.6 15.6 15.8 12 9.6 8.4Z"/></svg>
+          YouTube
+        </a>
+        <a class="social" href="https://www.twitch.tv/PLATZHALTER" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="#9146FF" aria-hidden="true"><path d="M4.3 1 1.5 4.6v15.1h4.8V23h2.8l3.2-3.3h4L22.5 13V1H4.3Zm16.2 11-3.2 3.3h-5L9.5 18v-2.7h-4V3h15v9Z"/><path d="M15.5 6.4h2v5.7h-2zM10.6 6.4h2v5.7h-2z"/></svg>
+          Twitch
+        </a>
+      </div>
+      <p>
+        <span lang="de">Wir suchen gerade:</span>
+        <span lang="en">Currently looking for:</span>
+      </p>
+      <div class="recruit">
+        <span><span lang="de">Scrim-Partner</span><span lang="en">Scrim partners</span></span>
+        <span><span lang="de">Backline-Spieler</span><span lang="en">Backline player</span></span>
+        <span><span lang="de">Ersatzspieler</span><span lang="en">Substitutes</span></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>© <span id="year"></span> Bubbler Tea 🧋</p>
+  <p>
+    <span lang="de">Fan-Team. Nicht mit Nintendo verbunden. Splatoon ist eine Marke von Nintendo.</span>
+    <span lang="en">Fan team. Not affiliated with Nintendo. Splatoon is a trademark of Nintendo.</span>
+  </p>
+</footer>
+
+<script>
+/* =====================================================================
+   INHALTE BEARBEITEN: Hier unten einfach die Platzhalter austauschen.
+   Jeder Text hat eine deutsche (de) und eine englische (en) Fassung.
+   ===================================================================== */
+
+const PLAYERS = [
+  { name: "Taro", captain: true,
+    role: { de: "Anchor", en: "Anchor" },
+    weapon: "E-liter 4K", rank: "S+",
+    tea: { de: "Taro-Milchtee", en: "Taro milk tea" },
+    quote: { de: "Ich sehe alles. Auch deine Perlen.", en: "I see everything. Even your pearls." } },
+  { name: "Matcha",
+    role: { de: "Frontline", en: "Frontline" },
+    weapon: "Splattershot", rank: "S",
+    tea: { de: "Matcha Latte", en: "Matcha latte" },
+    quote: { de: "Erst spritzen, dann fragen.", en: "Splat first, ask later." } },
+  { name: "Mango",
+    role: { de: "Slayer", en: "Slayer" },
+    weapon: "Dualie Squelchers", rank: "S",
+    tea: { de: "Mango-Grüntee", en: "Mango green tea" },
+    quote: { de: "Zu schnell für Strohhalme.", en: "Too fast for straws." } },
+  { name: "Brown Sugar",
+    role: { de: "Support", en: "Support" },
+    weapon: "Splash-o-matic", rank: "A+",
+    tea: { de: "Brown Sugar Boba", en: "Brown sugar boba" },
+    quote: { de: "Ich halte den Becher zusammen.", en: "I hold the cup together." } },
+  { name: "Lychee", sub: true,
+    role: { de: "Flex", en: "Flex" },
+    weapon: "Splat Roller", rank: "A",
+    tea: { de: "Lychee-Jelly", en: "Lychee jelly" },
+    quote: { de: "Spiele alles, trinke alles.", en: "Play anything, drink anything." } },
+];
+
+// medal: "gold" | "silver" | "bronze" | "" (leer = keine Medaille)
+const RESULTS = [
+  { medal: "gold",   name: "Platzhalter Cup #1",      date: "2026-10-18", place: { de: "1. Platz", en: "1st place" }, teams: 16 },
+  { medal: "silver", name: "Platzhalter Open",        date: "2026-08-30", place: { de: "2. Platz", en: "2nd place" }, teams: 32 },
+  { medal: "bronze", name: "Platzhalter Ink Battle",  date: "2026-06-14", place: { de: "3. Platz", en: "3rd place" }, teams: 24 },
+  { medal: "",       name: "Platzhalter Newcomer Cup", date: "2026-04-05", place: { de: "Top 8", en: "Top 8" }, teams: 20 },
+];
+
+// Datum als JJJJ-MM-TT. Vergangene Termine werden automatisch ausgegraut.
+const EVENTS = [
+  { date: "2026-12-13", time: "19:00", title: { de: "Platzhalter Winter Cup", en: "Placeholder Winter Cup" }, info: { de: "Gruppenphase", en: "Group stage" } },
+  { date: "2026-12-20", time: "18:00", title: { de: "Scrim gegen Team Platzhalter", en: "Scrim vs. Team Placeholder" }, info: { de: "Best of 5", en: "Best of 5" } },
+  { date: "2027-01-10", time: "17:00", title: { de: "Platzhalter Neujahrs-Turnier", en: "Placeholder New Year Tournament" }, info: { de: "Anmeldung offen", en: "Sign-ups open" } },
+];
+
+const TRAINING = [
+  { day: { de: "Mi", en: "Wed" }, time: "18:00 – 20:00", what: { de: "Team-Training", en: "Team practice" } },
+  { day: { de: "Fr", en: "Fri" }, time: "19:00 – 21:00", what: { de: "Scrims", en: "Scrims" } },
+  { day: { de: "So", en: "Sun" }, time: "16:00 – 17:30", what: { de: "VOD-Analyse", en: "VOD review" } },
+];
+
+/* ===================================================================== */
+
+const t = (o) => `<span lang="de">${o.de}</span><span lang="en">${o.en}</span>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+document.getElementById("players").innerHTML = PLAYERS.map((p) => `
+  <article class="player">
+    <div class="player-top">
+      ${p.captain ? `<span class="badge">${t({ de: "Captain", en: "Captain" })}</span>` : ""}
+      ${p.sub ? `<span class="badge">${t({ de: "Ersatz", en: "Sub" })}</span>` : ""}
+      <svg aria-hidden="true"><use href="#avatar"/></svg>
+    </div>
+    <div class="player-body">
+      <h3>${esc(p.name)}</h3>
+      <div class="role">${t(p.role)}</div>
+      <dl>
+        <dt>${t({ de: "Waffe", en: "Weapon" })}</dt><dd>${esc(p.weapon)}</dd>
+        <dt>${t({ de: "Rang", en: "Rank" })}</dt><dd>${esc(p.rank)}</dd>
+        <dt>🧋</dt><dd>${t(p.tea)}</dd>
+      </dl>
+      <p class="quote">${t({ de: "„" + p.quote.de + "“", en: "“" + p.quote.en + "”" })}</p>
+    </div>
+  </article>`).join("");
+
+const medals = { gold: "🥇", silver: "🥈", bronze: "🥉", "": "🧋" };
+const fmtDate = (iso, lang, opts) => new Date(iso + "T12:00:00").toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", opts);
+const both = (iso, opts) => t({ de: fmtDate(iso, "de", opts), en: fmtDate(iso, "en", opts) });
+
+document.getElementById("results").innerHTML = RESULTS.map((r) => `
+  <div class="result ${r.medal}">
+    <div class="medal">${medals[r.medal]}</div>
+    <div>
+      <h3>${esc(r.name)}</h3>
+      <small>${both(r.date, { day: "numeric", month: "long", year: "numeric" })} · ${r.teams} ${t({ de: "Teams", en: "teams" })}</small>
+    </div>
+    <div class="place">${t(r.place)}</div>
+  </div>`).join("");
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById("events").innerHTML = EVENTS.map((e) => `
+  <div class="event ${e.date < today ? "past" : ""}">
+    <div class="date">${both(e.date, { month: "short" })}<span>${Number(e.date.slice(8))}</span></div>
+    <div>
+      <p><b>${t(e.title)}</b></p>
+      <small>${both(e.date, { weekday: "long" })}, ${e.time} · ${t(e.info)}</small>
+    </div>
+  </div>`).join("");
+
+document.getElementById("training").innerHTML = TRAINING.map((x) => `
+  <div class="event">
+    <div class="date train"><span>${t(x.day)}</span></div>
+    <div>
+      <p><b>${t(x.what)}</b></p>
+      <small>${x.time}</small>
+    </div>
+  </div>`).join("");
+
+document.getElementById("year").textContent = new Date().getFullYear();
+
+// Sprachumschalter: merkt sich die Wahl, sonst Browsersprache
+function setLang(lang) {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.set === lang));
+  try { localStorage.setItem("bt-lang", lang); } catch (e) {}
+}
+document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.set)));
+let saved = null;
+try { saved = localStorage.getItem("bt-lang"); } catch (e) {}
+setLang(saved || ((navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en"));
+
+// Aufsteigende Tapioka-Perlen im Header
+const hero = document.querySelector(".hero");
+for (let i = 0; i < 14; i++) {
+  const p = document.createElement("span");
+  const s = 12 + Math.random() * 26;
+  p.className = "pearl";
+  p.style.cssText = `width:${s}px;height:${s}px;left:${Math.random() * 100}%;animation-duration:${9 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s`;
+  hero.appendChild(p);
+}
+</script>
+</body>
+</html>

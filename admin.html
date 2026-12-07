@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rechte · Bubbler Tea</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧋</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="cup">🧋</span> Bubbler Tea</a>
+  <div class="navlinks">
+    <a href="index.html"><span lang="de">Startseite</span><span lang="en">Home</span></a>
+    <a href="comps.html">Comps</a>
+    <a href="admin.html" class="active"><span lang="de">Rechte</span><span lang="en">Permissions</span></a>
+    <div class="userbar" id="userbar" hidden></div>
+  </div>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-set="de" aria-pressed="true">DE</button>
+    <button type="button" data-set="en" aria-pressed="false">EN</button>
+  </div>
+</nav>
+
+<main>
+  <h1><span lang="de">Rechte vergeben</span><span lang="en">Manage permissions</span></h1>
+  <p class="lead">
+    <span lang="de">Wer neu registriert ist, hat erst keine Rechte. Hier schaltest du Leute frei.</span>
+    <span lang="en">New sign-ups start without access. Approve people here.</span>
+  </p>
+
+  <div id="gate"></div>
+
+  <div id="app" hidden>
+    <div class="legend">
+      <div><b>🚫 <span lang="de">Keine Rechte</span><span lang="en">No access</span></b><span lang="de">Kann sich anmelden, sieht aber nichts.</span><span lang="en">Can log in but sees nothing.</span></div>
+      <div><b>👀 <span lang="de">Ansehen</span><span lang="en">View</span></b><span lang="de">Darf Comps ansehen.</span><span lang="en">Can view comps.</span></div>
+      <div><b>⬆️ <span lang="de">Hochladen</span><span lang="en">Upload</span></b><span lang="de">Ansehen, hochladen, eigene löschen.</span><span lang="en">View, upload, delete own.</span></div>
+      <div><b>👑 Admin</b><span lang="de">Alles, auch Rechte vergeben.</span><span lang="en">Everything, incl. permissions.</span></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0"><span lang="de">Mitglieder</span><span lang="en">Members</span></h2>
+        <input id="search" type="search" style="max-width:260px" placeholder="🔍">
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr>
+          <th><span lang="de">Name</span><span lang="en">Name</span></th>
+          <th class="hide-sm"><span lang="de">E-Mail</span><span lang="en">Email</span></th>
+          <th class="hide-sm"><span lang="de">Seit</span><span lang="en">Since</span></th>
+          <th><span lang="de">Rechte</span><span lang="en">Access</span></th>
+          <th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { sb, configured, t, esc, errText, currentProfile, renderUserbar,
+         renderAuth, renderNotConfigured, ROLES } from "./common.js";
+
+const gate = document.getElementById("gate");
+let me = null;
+let people = [];
+
+async function start() {
+  if (!configured) return renderNotConfigured(gate);
+  try { me = await currentProfile(); }
+  catch (e) { gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`; return; }
+  if (!me) return renderAuth(gate);
+  renderUserbar(document.getElementById("userbar"), me);
+  if (me.role !== "admin") {
+    gate.innerHTML = `<div class="card center-card" style="text-align:center"><div style="font-size:3rem">👑🔒</div>
+      <h2>${t("Nur für Admins", "Admins only")}</h2>
+      <p>${t("Diese Seite können nur Admins öffnen.", "Only admins can open this page.")}</p>
+      <a class="btn alt" href="comps.html">${t("Zu den Comps", "Go to comps")}</a></div>`;
+    return;
+  }
+  document.getElementById("app").hidden = false;
+  document.getElementById("search").addEventListener("input", render);
+  await load();
+}
+
+async function load() {
+  const { data, error } = await sb.from("profiles").select("*").order("created_at", { ascending: false });
+  if (error) { document.getElementById("rows").innerHTML = `<tr><td colspan="5"><div class="msg err">${errText(error)}</div></td></tr>`; return; }
+  // Neue ohne Rechte zuerst
+  people = data.sort((a, b) => (a.role === "none" ? 0 : 1) - (b.role === "none" ? 0 : 1));
+  render();
+}
+
+function render() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const list = people.filter((p) => !q || (p.display_name || "").toLowerCase().includes(q) || (p.email || "").toLowerCase().includes(q));
+  const de = document.documentElement.lang === "de";
+  document.getElementById("rows").innerHTML = list.map((p) => {
+    const self = p.id === me.id;
+    const opts = Object.entries(ROLES).map(([k, v]) =>
+      `<option value="${k}" ${p.role === k ? "selected" : ""}>${de ? v.de : v.en}</option>`).join("");
+    return `<tr>
+      <td><b>${esc(p.display_name)}</b>${p.role === "none" ? ` <span class="role-pill" style="background:var(--peach)">${t("neu", "new")}</span>` : ""}${self ? ` <small>(${t("du", "you")})</small>` : ""}</td>
+      <td class="hide-sm">${esc(p.email)}</td>
+      <td class="hide-sm">${new Date(p.created_at).toLocaleDateString(de ? "de-DE" : "en-GB")}</td>
+      <td><select data-id="${p.id}" ${self ? `disabled title="${de ? "Eigene Rechte kann man nicht ändern" : "You can't change your own access"}"` : ""}>${opts}</select></td>
+      <td class="state" data-state="${p.id}"></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5">${t("Niemand gefunden.", "Nobody found.")}</td></tr>`;
+
+  document.querySelectorAll("#rows select").forEach((s) => s.addEventListener("change", () => save(s)));
+}
+
+async function save(select) {
+  const id = select.dataset.id;
+  const person = people.find((p) => p.id === id);
+  const role = select.value;
+  const state = document.querySelector(`[data-state="${id}"]`);
+  if (role === "admin" && !confirm(document.documentElement.lang === "de"
+      ? `${person.display_name} zum Admin machen? Admins können auch dir Rechte wegnehmen.`
+      : `Make ${person.display_name} an admin? Admins can also remove your access.`)) {
+    select.value = person.role; return;
+  }
+  select.disabled = true;
+  state.textContent = "…";
+  const { data, error } = await sb.from("profiles").update({ role }).eq("id", id).select();
+  select.disabled = false;
+  if (error || !data?.length) {
+    select.value = person.role;
+    state.innerHTML = `<span style="color:#8e2b1c">✗</span>`;
+    alert(error ? error.message : "Keine Berechtigung / Not allowed");
+    return;
+  }
+  person.role = role;
+  state.innerHTML = `<span style="color:var(--matcha-dark);font-weight:700">✓</span>`;
+  setTimeout(() => { state.textContent = ""; }, 2000);
+}
+
+start();
+</script>
+</body>
+</html>

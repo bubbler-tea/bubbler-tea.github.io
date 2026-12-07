@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comps · Bubbler Tea</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧋</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="cup">🧋</span> Bubbler Tea</a>
+  <div class="navlinks">
+    <a href="index.html"><span lang="de">Startseite</span><span lang="en">Home</span></a>
+    <a href="comps.html" class="active">Comps</a>
+    <a href="admin.html" id="admin-link" hidden><span lang="de">Rechte</span><span lang="en">Permissions</span></a>
+    <div class="userbar" id="userbar" hidden></div>
+  </div>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-set="de" aria-pressed="true">DE</button>
+    <button type="button" data-set="en" aria-pressed="false">EN</button>
+  </div>
+</nav>
+
+<main>
+  <h1>Comps</h1>
+  <p class="lead">
+    <span lang="de">Unsere Team-Aufstellungen, Strategien und Screenshots. Nur für freigeschaltete Mitglieder.</span>
+    <span lang="en">Our team compositions, strategies and screenshots. Approved members only.</span>
+  </p>
+
+  <div id="gate"></div>
+
+  <div id="app" hidden>
+    <details class="card" id="upload-card" hidden>
+      <summary style="cursor:pointer;font-weight:700;font-size:1.2rem">
+        ➕ <span lang="de">Neue Comp hochladen</span><span lang="en">Upload a new comp</span>
+      </summary>
+      <form id="up-form">
+        <label for="up-files"><span lang="de">Bilder</span><span lang="en">Images</span></label>
+        <div class="dropzone" id="drop" tabindex="0" role="button">
+          <span lang="de">Bilder hierher ziehen oder klicken (PNG, JPG, WEBP, GIF, max. 10 MB)</span>
+          <span lang="en">Drop images here or click (PNG, JPG, WEBP, GIF, max 10 MB)</span>
+          <input id="up-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+          <div class="previews" id="previews"></div>
+        </div>
+        <label for="up-title"><span lang="de">Titel</span><span lang="en">Title</span></label>
+        <input id="up-title" maxlength="80" required>
+        <label for="up-mode"><span lang="de">Modus</span><span lang="en">Mode</span></label>
+        <select id="up-mode"></select>
+        <label for="up-notes"><span lang="de">Notizen (optional)</span><span lang="en">Notes (optional)</span></label>
+        <textarea id="up-notes" maxlength="500"></textarea>
+        <div class="row mt">
+          <button class="btn" type="submit" id="up-btn"><span lang="de">Hochladen</span><span lang="en">Upload</span></button>
+        </div>
+        <div id="up-msg" hidden></div>
+      </form>
+    </details>
+
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</main>
+
+<dialog class="lightbox" id="lightbox">
+  <form method="dialog"><button style="all:unset;cursor:zoom-out;display:block"><img id="lb-img" alt=""><p id="lb-title"></p></button></form>
+</dialog>
+
+<script type="module">
+import { sb, configured, t, esc, msg, errText, currentProfile, renderUserbar,
+         renderAuth, renderNotConfigured, renderNoAccess } from "./common.js";
+
+const MODES = [
+  { id: "turf",    de: "Revierkampf",       en: "Turf War" },
+  { id: "zones",   de: "Herrschaft",        en: "Splat Zones" },
+  { id: "tower",   de: "Turmkommando",      en: "Tower Control" },
+  { id: "rain",    de: "Operation Goldfisch", en: "Rainmaker" },
+  { id: "clams",   de: "Muschelchaos",      en: "Clam Blitz" },
+  { id: "other",   de: "Sonstiges",         en: "Other" },
+];
+const modeName = (id) => { const m = MODES.find((x) => x.id === id) || MODES.at(-1); return t(m.de, m.en); };
+
+const gate = document.getElementById("gate");
+const app = document.getElementById("app");
+let profile = null;
+let comps = [];
+let filter = "all";
+
+async function start() {
+  if (!configured) return renderNotConfigured(gate);
+  try {
+    profile = await currentProfile();
+  } catch (e) {
+    gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`;
+    return;
+  }
+  if (!profile) return renderAuth(gate);
+  renderUserbar(document.getElementById("userbar"), profile);
+  if (profile.role === "admin") document.getElementById("admin-link").hidden = false;
+  if (profile.role === "none") return renderNoAccess(gate, profile);
+
+  app.hidden = false;
+  if (profile.role === "upload" || profile.role === "admin") setupUpload();
+  await load();
+}
+
+// ---------- Anzeigen ----------
+async function load() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = `<p>${t("Lade…", "Loading…")}</p>`;
+  const { data, error } = await sb.from("comps").select("*").order("created_at", { ascending: false });
+  if (error) { grid.innerHTML = `<div class="msg err">${errText(error)}</div>`; return; }
+  comps = data;
+  if (comps.length) {
+    const { data: urls, error: uErr } = await sb.storage.from("comps").createSignedUrls(comps.map((c) => c.path), 3600);
+    if (uErr) { grid.innerHTML = `<div class="msg err">${errText(uErr)}</div>`; return; }
+    const byPath = Object.fromEntries(urls.map((u) => [u.path, u.signedUrl]));
+    comps.forEach((c) => (c.url = byPath[c.path]));
+  }
+  renderFilters();
+  render();
+}
+
+function renderFilters() {
+  const used = new Set(comps.map((c) => c.mode));
+  const chips = [{ id: "all", de: "Alle", en: "All" }, ...MODES.filter((m) => used.has(m.id))];
+  const el = document.getElementById("filters");
+  el.innerHTML = chips.map((m) =>
+    `<button class="chip" type="button" data-f="${m.id}" aria-pressed="${filter === m.id}">${t(m.de, m.en)}</button>`).join("");
+  el.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; renderFilters(); render(); }));
+}
+
+function canDelete(c) {
+  return profile.role === "admin" || (profile.role === "upload" && c.uploaded_by === profile.id);
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  const list = filter === "all" ? comps : comps.filter((c) => c.mode === filter);
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">🧋</div>${t("Noch keine Comps hier.", "No comps here yet.")}</div>`;
+    return;
+  }
+  grid.innerHTML = list.map((c) => {
+    const date = new Date(c.created_at).toLocaleDateString(document.documentElement.lang === "de" ? "de-DE" : "en-GB");
+    return `
+    <article class="comp">
+      <button class="thumb" type="button" data-open="${c.id}"><img src="${esc(c.url)}" alt="${esc(c.title)}" loading="lazy"></button>
+      <div class="body">
+        <div><span class="mode-tag">${modeName(c.mode)}</span></div>
+        <h3>${esc(c.title)}</h3>
+        <div class="meta">${esc(c.uploader_name || "?")} · ${date}</div>
+        ${c.notes ? `<p class="notes">${esc(c.notes)}</p>` : ""}
+        ${canDelete(c) ? `<div class="actions"><button class="btn danger" type="button" data-del="${c.id}">${t("Löschen", "Delete")}</button></div>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+
+  grid.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+    const c = comps.find((x) => x.id === b.dataset.open);
+    document.getElementById("lb-img").src = c.url;
+    document.getElementById("lb-title").textContent = c.title;
+    document.getElementById("lightbox").showModal();
+  }));
+  grid.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => remove(b.dataset.del, b)));
+}
+
+async function remove(id, btn) {
+  const c = comps.find((x) => x.id === id);
+  const q = document.documentElement.lang === "de" ? `„${c.title}“ wirklich löschen?` : `Really delete "${c.title}"?`;
+  if (!confirm(q)) return;
+  btn.disabled = true;
+  const { error } = await sb.from("comps").delete().eq("id", id);
+  if (error) { alert(error.message); btn.disabled = false; return; }
+  await sb.storage.from("comps").remove([c.path]);
+  comps = comps.filter((x) => x.id !== id);
+  renderFilters();
+  render();
+}
+
+// ---------- Hochladen ----------
+function setupUpload() {
+  document.getElementById("upload-card").hidden = false;
+  const sel = document.getElementById("up-mode");
+  sel.innerHTML = MODES.map((m) => `<option value="${m.id}">${m.de} / ${m.en}</option>`).join("");
+
+  const input = document.getElementById("up-files");
+  const drop = document.getElementById("drop");
+  const previews = document.getElementById("previews");
+  let files = [];
+  const setFiles = (list) => {
+    files = [...list].filter((f) => f.type.startsWith("image/"));
+    previews.innerHTML = "";
+    files.forEach((f) => { const img = document.createElement("img"); img.src = URL.createObjectURL(f); previews.appendChild(img); });
+  };
+  drop.addEventListener("click", (e) => { if (e.target === drop || !previews.contains(e.target)) input.click(); });
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  input.addEventListener("change", () => setFiles(input.files));
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); setFiles(e.dataTransfer.files); });
+
+  document.getElementById("up-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const out = document.getElementById("up-msg");
+    const btn = document.getElementById("up-btn");
+    if (!files.length) return msg(out, "err", t("Bitte mindestens ein Bild auswählen.", "Please choose at least one image."));
+    const big = files.find((f) => f.size > 10 * 1024 * 1024);
+    if (big) return msg(out, "err", t(`${esc(big.name)} ist größer als 10 MB.`, `${esc(big.name)} is larger than 10 MB.`));
+
+    const title = document.getElementById("up-title").value.trim();
+    const mode = sel.value;
+    const notes = document.getElementById("up-notes").value.trim() || null;
+    btn.disabled = true;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        msg(out, "info", t(`Lade hoch… ${i + 1} von ${files.length}`, `Uploading… ${i + 1} of ${files.length}`));
+        const ext = (f.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const path = `${profile.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: sErr } = await sb.storage.from("comps").upload(path, f, { contentType: f.type });
+        if (sErr) throw sErr;
+        const { error: dErr } = await sb.from("comps").insert({
+          title: files.length > 1 ? `${title} (${i + 1})` : title, mode, notes, path,
+        });
+        if (dErr) { await sb.storage.from("comps").remove([path]); throw dErr; }
+      }
+      msg(out, "ok", t("Hochgeladen! 🧋", "Uploaded! 🧋"));
+      ev.target.reset();
+      setFiles([]);
+      await load();
+    } catch (e) {
+      msg(out, "err", errText(e));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+start();
+</script>
+</body>
+</html>

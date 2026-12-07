@@ -1,0 +1,42 @@
+# Bubbler Tea Webseite: Anleitung
+
+## Dateien
+
+| Datei | Was sie ist |
+|---|---|
+| `index.html` | Öffentliche Startseite. Inhalte (Spieler, Erfolge, Termine) stehen unten im `<script>`-Teil und sind leicht änderbar. |
+| `comps.html` | Comps-Seite: Bilder ansehen und hochladen, nur mit Login und Rechten. |
+| `admin.html` | Rechte vergeben (nur für Admins). |
+| `config.js` | Supabase-Adresse und öffentlicher Schlüssel. |
+| `supabase-setup.sql` | Datenbank, Rechte und Bildspeicher. Einmal in Supabase ausführen. |
+
+## Supabase einrichten (einmalig, ca. 10 Minuten)
+
+1. Auf https://supabase.com ein kostenloses Konto anlegen und **New project** erstellen
+   (Name z. B. `bubbler-tea`, Region **Frankfurt / eu-central-1**).
+2. Links **SQL Editor** → **New query** → den ganzen Inhalt von `supabase-setup.sql` einfügen → **Run**.
+3. Links **Authentication** → **Sign In / Providers** → **Email**:
+   - **Confirm email** ausschalten (empfohlen; Supabase verschickt kostenlos nur sehr wenige Mails pro Stunde.
+     Ohne Freischaltung durch einen Admin sieht ein neues Konto sowieso nichts.)
+4. **Authentication** → **URL Configuration**:
+   - Site URL: `https://b0rke.github.io/bubbler-tea/`
+5. **Project Settings** → **API** (bzw. **Data API** und **API Keys**):
+   Project URL und den **anon / publishable** Key kopieren und in `config.js` eintragen.
+   Den **service_role / secret** Key niemals in die Webseite schreiben!
+6. Auf der Webseite unter **Comps** registrieren.
+7. Zurück im SQL Editor, dich selbst zum Admin machen:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'DEINE@EMAIL.de';
+   ```
+8. Fertig. Ab jetzt vergibst du Rechte auf der Seite **Rechte** (`admin.html`).
+
+## Rechte
+
+- **Keine Rechte**: Standard nach Registrierung, sieht nichts.
+- **Ansehen**: sieht alle Comps.
+- **Hochladen**: sieht, lädt hoch, löscht eigene.
+- **Admin**: alles, inklusive Rechte vergeben. Die eigenen Rechte kann man nicht ändern,
+  damit man sich nicht aus Versehen aussperrt.
+
+Die Rechte werden in der Datenbank geprüft (Row Level Security), nicht nur auf der Webseite.
+Die Bilder liegen in einem privaten Speicher und sind ohne Login nicht abrufbar.
