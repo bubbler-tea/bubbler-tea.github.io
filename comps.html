@@ -101,11 +101,11 @@ async function start() {
   }
   if (!profile) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), profile);
-  if (profile.role === "admin") document.getElementById("admin-link").hidden = false;
-  if (profile.role === "none" || profile.role === "guest") return renderNoAccess(gate, profile);
+  if (profile.is_admin) document.getElementById("admin-link").hidden = false;
+  if (!profile.perms.comps_view) return renderNoAccess(gate, profile);
 
   app.hidden = false;
-  if (profile.role === "upload" || profile.role === "admin") setupUpload();
+  if (profile.perms.comps_upload) setupUpload();
   await load();
 }
 
@@ -136,7 +136,7 @@ function renderFilters() {
 }
 
 function canDelete(c) {
-  return profile.role === "admin" || (profile.role === "upload" && c.uploaded_by === profile.id);
+  return profile.is_admin || (profile.perms.comps_upload && c.uploaded_by === profile.id);
 }
 
 function render() {

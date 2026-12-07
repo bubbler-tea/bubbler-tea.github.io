@@ -9,13 +9,21 @@ export const t = (de, en) => `<span lang="de">${de}</span><span lang="en">${en}<
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const lang = () => document.documentElement.dataset.lang;
 
-export const ROLES = {
-  none:   { de: "Keine Rechte", en: "No access" },
-  guest:  { de: "Gegner / Gast", en: "Opponent / guest" },
-  view:   { de: "Ansehen", en: "View" },
-  upload: { de: "Hochladen", en: "Upload" },
-  admin:  { de: "Admin", en: "Admin" },
-};
+export const PERMS = [
+  { id: "comps_view",   de: "Comps ansehen",   en: "View comps" },
+  { id: "comps_upload", de: "Comps hochladen", en: "Upload comps" },
+  { id: "chat_gegner",  de: "Chat Gegner",     en: "Opponents chat" },
+  { id: "chat_team",    de: "Chat Team",       en: "Team chat" },
+  { id: "chat_support", de: "Chat Support",    en: "Support chat" },
+];
+
+// Alle Rollen als { id: {name_de, name_en, ...rechte} }
+export let ROLES = {};
+export const roleName = (id) => ROLES[id] ? t(esc(ROLES[id].name_de), esc(ROLES[id].name_en)) : esc(id || "?");
+
+export function effectiveRole(p) {
+  return p.temp_role && p.temp_until && new Date(p.temp_until) > new Date() ? p.temp_role : p.role;
+}
 
 // ---------- Sprache ----------
 function setLang(l) {
@@ -53,15 +61,27 @@ export function errText(e) {
 export async function currentProfile() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return null;
-  const { data, error } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+  const [{ data, error }, { data: roles, error: rErr }] = await Promise.all([
+    sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle(),
+    sb.from("roles").select("*").order("sort"),
+  ]);
   if (error) throw error;
-  return data || { id: session.user.id, email: session.user.email, display_name: session.user.email, role: "none" };
+  if (rErr) throw rErr;
+  ROLES = Object.fromEntries(roles.map((r) => [r.id, r]));
+  const p = data || { id: session.user.id, email: session.user.email, display_name: session.user.email, role: "visitor", is_admin: false };
+  p.eff = effectiveRole(p);
+  const r = ROLES[p.eff] || {};
+  p.perms = Object.fromEntries(PERMS.map((x) => [x.id, Boolean(p.is_admin || r[x.id])]));
+  if (p.perms.comps_upload) p.perms.comps_view = true;
+  return p;
 }
 
 export function renderUserbar(el, profile) {
+  const temp = profile.eff !== profile.role;
+  const until = temp ? new Date(profile.temp_until).toLocaleTimeString(lang() === "de" ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
   el.innerHTML = `
     <span>${esc(profile.display_name)}</span>
-    <span class="role-pill">${t(ROLES[profile.role].de, ROLES[profile.role].en)}</span>
+    <span class="role-pill" ${temp ? `title="bis/until ${until}"` : ""}>${temp ? "⏱ " : ""}${roleName(profile.eff)}${profile.is_admin ? " · Admin" : ""}</span>
     <button class="btn ghost small" type="button" id="logout">${t("Abmelden", "Log out")}</button>`;
   el.hidden = false;
   el.querySelector("#logout").addEventListener("click", async () => {
@@ -77,7 +97,7 @@ export function renderAuth(container) {
       <h2 id="auth-title">${t("Anmelden", "Log in")}</h2>
       <form id="auth-form">
         <div id="name-wrap" hidden>
-          <label for="a-name">${t("Spielername", "Player name")}</label>
+          <label for="a-name">${t("IGN (Name im Spiel)", "IGN (in-game name)")}</label>
           <input id="a-name" maxlength="30" autocomplete="nickname">
         </div>
         <label for="a-email">${t("E-Mail", "Email")}</label>
@@ -148,19 +168,15 @@ export function renderNotConfigured(container) {
 }
 
 export function renderNoAccess(container, profile) {
-  const guest = profile.role === "guest";
+  const n = esc(profile.display_name);
   container.innerHTML = `
     <div class="card center-card" style="text-align:center">
-      <div style="font-size:3rem">${guest ? "🧋🔒" : "🧋⏳"}</div>
-      <h2>${guest ? t("Nur fürs Team", "Team only") : t("Warte auf Freischaltung", "Waiting for approval")}</h2>
-      <p>${guest
-        ? t(`Hi ${esc(profile.display_name)}! Diesen Bereich sieht nur das Team. Im Chat kannst du uns im Kanal „Gegner“ schreiben.`,
-            `Hi ${esc(profile.display_name)}! Only the team can see this. You can message us in the “Opponents” chat channel.`)
-        : t(`Hi ${esc(profile.display_name)}! Dein Konto ist angelegt, aber du hast noch keine Rechte. Schreib im Chat-Kanal „Support“, damit ein Admin dich freischaltet.`,
-            `Hi ${esc(profile.display_name)}! Your account exists but has no access yet. Write in the “Support” chat channel so an admin can approve you.`)}</p>
+      <div style="font-size:3rem">🧋🔒</div>
+      <h2>${t("Nur fürs Team", "Team only")}</h2>
+      <p>${t(`Hi ${n}! Du bist als <b>${esc(ROLES[profile.eff]?.name_de || profile.eff)}</b> dabei. Diesen Bereich sieht nur das Team. Im Chat kannst du trotzdem mitmachen.`,
+             `Hi ${n}! You're here as <b>${esc(ROLES[profile.eff]?.name_en || profile.eff)}</b>. Only the team can see this area, but you can still join the chat.`)}</p>
       <div class="row" style="justify-content:center">
         <a class="btn" href="chat.html">💬 Chat</a>
-        <button class="btn alt" type="button" onclick="location.reload()">${t("Nochmal prüfen", "Check again")}</button>
       </div>
     </div>`;
 }

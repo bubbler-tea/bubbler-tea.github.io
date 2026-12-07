@@ -27,23 +27,29 @@
 6. Auf der Webseite unter **Comps** registrieren.
 7. Zurück im SQL Editor, dich selbst zum Admin machen:
    ```sql
-   update public.profiles set role = 'admin' where email = 'DEINE@EMAIL.de';
+   update public.profiles set is_admin = true, role = 'manager' where email = 'DEINE@EMAIL.de';
    ```
 8. Fertig. Ab jetzt vergibst du Rechte auf der Seite **Rechte** (`admin.html`).
 
-## Rechte
+## Rollen und Rechte
 
-| Rolle | Comps | Chat Gegner | Chat Team | Chat Support |
-|---|---|---|---|---|
-| **Keine Rechte** (Standard nach Registrierung) | – | – | – | ✓ |
-| **Gegner / Gast** | – | ✓ | – | ✓ |
-| **Ansehen** | ansehen | ✓ | ✓ | ✓ |
-| **Hochladen** | ansehen, hochladen, eigene löschen | ✓ | ✓ | ✓ |
-| **Admin** | alles + Rechte vergeben | ✓ | ✓ | ✓ |
+Wer sich registriert (IGN, E-Mail, Passwort), ist sofort angemeldet und erst **Besucher**.
+Auf der Seite **Rechte** siehst du alle IGNs und ordnest die Leute einer Rolle zu:
 
-Im Chat kann jeder seine eigenen Nachrichten löschen, Admins alle.
-- **Admin** darf außerdem Rechte vergeben. Die eigenen Rechte kann man nicht ändern,
-  damit man sich nicht aus Versehen aussperrt.
+| Rolle | Comps ansehen | Comps hochladen | Chat Gegner | Chat Team | Chat Support |
+|---|---|---|---|---|---|
+| Team, Sub, Coach, Manager | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ex-Manager | ✓ | – | ✓ | ✓ | ✓ |
+| Scrim-Partner | – | – | ✓ | – | ✓ |
+| Besucher | – | – | – | – | ✓ |
+
+Das sind die Startwerte. Die Häkchen kannst du unten auf der Seite **Rechte** jederzeit ändern.
+
+- **Temporär**: Jemand bekommt für 1, 3, 6, 12 oder 24 Stunden eine andere Rolle (höchstens 24 h).
+  Danach gilt automatisch wieder die normale Rolle.
+- **Admin** ist ein Häkchen zusätzlich zur Rolle: Admins dürfen alles und Rechte vergeben.
+  Die eigenen Admin-Rechte kann man sich nicht selbst nehmen.
+- Im Chat kann jeder seine eigenen Nachrichten löschen, Admins alle.
 
 Die Rechte werden in der Datenbank geprüft (Row Level Security), nicht nur auf der Webseite.
 Die Bilder liegen in einem privaten Speicher und sind ohne Login nicht abrufbar.

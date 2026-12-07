@@ -10,6 +10,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<style>
+  .temp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .temp small { color: var(--taro-dark); font-weight: 600; }
+  .matrix td, .matrix th { text-align: center; }
+  .matrix td:first-child, .matrix th:first-child { text-align: left; }
+  .matrix input { width: 20px; height: 20px; accent-color: var(--taro-dark); cursor: pointer; }
+  .count { font-size: .8rem; color: var(--sugar-soft); }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--taro-dark); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+</style>
 </head>
 <body>
 <nav>
@@ -28,36 +38,44 @@
 </nav>
 
 <main>
-  <h1><span lang="de">Rechte vergeben</span><span lang="en">Manage permissions</span></h1>
+  <h1><span lang="de">Rechte</span><span lang="en">Permissions</span></h1>
   <p class="lead">
-    <span lang="de">Wer neu registriert ist, hat erst keine Rechte. Hier schaltest du Leute frei.</span>
-    <span lang="en">New sign-ups start without access. Approve people here.</span>
+    <span lang="de">Jeder, der sich registriert, ist erst Besucher. Hier siehst du die IGNs und ordnest die Leute zu.</span>
+    <span lang="en">Everyone who signs up starts as a visitor. See their IGNs here and assign them.</span>
   </p>
 
   <div id="gate"></div>
 
   <div id="app" hidden>
-    <div class="legend">
-      <div><b>🚫 <span lang="de">Keine Rechte</span><span lang="en">No access</span></b><span lang="de">Nur Chat-Kanal Support.</span><span lang="en">Support chat channel only.</span></div>
-      <div><b>⚔️ <span lang="de">Gegner / Gast</span><span lang="en">Opponent / guest</span></b><span lang="de">Chat-Kanäle Gegner und Support. Keine Comps.</span><span lang="en">Opponents and Support chat. No comps.</span></div>
-      <div><b>👀 <span lang="de">Ansehen</span><span lang="en">View</span></b><span lang="de">Comps ansehen, alle Chat-Kanäle.</span><span lang="en">View comps, all chat channels.</span></div>
-      <div><b>⬆️ <span lang="de">Hochladen</span><span lang="en">Upload</span></b><span lang="de">Ansehen, hochladen, eigene löschen.</span><span lang="en">View, upload, delete own.</span></div>
-      <div><b>👑 Admin</b><span lang="de">Alles, auch Rechte vergeben.</span><span lang="en">Everything, incl. permissions.</span></div>
-    </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 style="margin:0"><span lang="de">Mitglieder</span><span lang="en">Members</span></h2>
-        <input id="search" type="search" style="max-width:260px" placeholder="🔍">
+        <h2 style="margin:0"><span lang="de">Spieler</span><span lang="en">Players</span> <span class="count" id="count"></span></h2>
+        <input id="search" type="search" style="max-width:260px" placeholder="🔍 IGN">
       </div>
+      <div class="tabs" id="filter"></div>
       <div style="overflow-x:auto"><table>
         <thead><tr>
-          <th><span lang="de">Name</span><span lang="en">Name</span></th>
+          <th>IGN</th>
           <th class="hide-sm"><span lang="de">E-Mail</span><span lang="en">Email</span></th>
           <th class="hide-sm"><span lang="de">Seit</span><span lang="en">Since</span></th>
-          <th><span lang="de">Rechte</span><span lang="en">Access</span></th>
+          <th><span lang="de">Rolle</span><span lang="en">Role</span></th>
+          <th><span lang="de">Temporär (max. 24 h)</span><span lang="en">Temporary (max 24 h)</span></th>
+          <th>Admin</th>
           <th></th>
         </tr></thead>
         <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card mt">
+      <h2><span lang="de">Was darf welche Rolle?</span><span lang="en">What can each role do?</span></h2>
+      <p class="count" style="margin-top:-6px">
+        <span lang="de">Häkchen setzen oder entfernen, es wird sofort gespeichert. Admins dürfen immer alles.</span>
+        <span lang="en">Tick or untick, it saves right away. Admins can always do everything.</span>
+      </p>
+      <div style="overflow-x:auto"><table class="matrix">
+        <thead id="mhead"></thead>
+        <tbody id="mrows"></tbody>
       </table></div>
     </div>
   </div>
@@ -65,11 +83,15 @@
 
 <script type="module">
 import { sb, configured, t, esc, errText, currentProfile, renderUserbar,
-         renderAuth, renderNotConfigured, ROLES } from "./common.js";
+         renderAuth, renderNotConfigured, PERMS, roleName } from "./common.js";
+import * as common from "./common.js";
 
 const gate = document.getElementById("gate");
+const de = () => document.documentElement.lang === "de";
+const DURATIONS = [1, 3, 6, 12, 24];
 let me = null;
 let people = [];
+let filter = "all";
 
 async function start() {
   if (!configured) return renderNotConfigured(gate);
@@ -77,69 +99,133 @@ async function start() {
   catch (e) { gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`; return; }
   if (!me) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), me);
-  if (me.role !== "admin") {
+  if (!me.is_admin) {
     gate.innerHTML = `<div class="card center-card" style="text-align:center"><div style="font-size:3rem">👑🔒</div>
       <h2>${t("Nur für Admins", "Admins only")}</h2>
       <p>${t("Diese Seite können nur Admins öffnen.", "Only admins can open this page.")}</p>
-      <a class="btn alt" href="comps.html">${t("Zu den Comps", "Go to comps")}</a></div>`;
+      <a class="btn alt" href="chat.html">💬 Chat</a></div>`;
     return;
   }
   document.getElementById("app").hidden = false;
   document.getElementById("search").addEventListener("input", render);
+  renderMatrix();
   await load();
+  setInterval(render, 60000); // abgelaufene temporäre Rollen aktualisieren
 }
+
+const roles = () => Object.values(common.ROLES).sort((a, b) => a.sort - b.sort);
 
 async function load() {
   const { data, error } = await sb.from("profiles").select("*").order("created_at", { ascending: false });
-  if (error) { document.getElementById("rows").innerHTML = `<tr><td colspan="5"><div class="msg err">${errText(error)}</div></td></tr>`; return; }
-  // Neue ohne Rechte zuerst
-  people = data.sort((a, b) => (a.role === "none" ? 0 : 1) - (b.role === "none" ? 0 : 1));
+  if (error) { document.getElementById("rows").innerHTML = `<tr><td colspan="7"><div class="msg err">${errText(error)}</div></td></tr>`; return; }
+  people = data;
   render();
 }
 
-function render() {
-  const q = document.getElementById("search").value.trim().toLowerCase();
-  const list = people.filter((p) => !q || (p.display_name || "").toLowerCase().includes(q) || (p.email || "").toLowerCase().includes(q));
-  const de = document.documentElement.lang === "de";
-  document.getElementById("rows").innerHTML = list.map((p) => {
-    const self = p.id === me.id;
-    const opts = Object.entries(ROLES).map(([k, v]) =>
-      `<option value="${k}" ${p.role === k ? "selected" : ""}>${de ? v.de : v.en}</option>`).join("");
-    return `<tr>
-      <td><b>${esc(p.display_name)}</b>${p.role === "none" ? ` <span class="role-pill" style="background:var(--peach)">${t("neu", "new")}</span>` : ""}${self ? ` <small>(${t("du", "you")})</small>` : ""}</td>
-      <td class="hide-sm">${esc(p.email)}</td>
-      <td class="hide-sm">${new Date(p.created_at).toLocaleDateString(de ? "de-DE" : "en-GB")}</td>
-      <td><select data-id="${p.id}" ${self ? `disabled title="${de ? "Eigene Rechte kann man nicht ändern" : "You can't change your own access"}"` : ""}>${opts}</select></td>
-      <td class="state" data-state="${p.id}"></td>
-    </tr>`;
-  }).join("") || `<tr><td colspan="5">${t("Niemand gefunden.", "Nobody found.")}</td></tr>`;
-
-  document.querySelectorAll("#rows select").forEach((s) => s.addEventListener("change", () => save(s)));
+function renderFilter() {
+  const counts = {};
+  people.forEach((p) => { counts[p.role] = (counts[p.role] || 0) + 1; });
+  const chips = [{ id: "all", name_de: "Alle", name_en: "All" }, ...roles().filter((r) => counts[r.id])];
+  const el = document.getElementById("filter");
+  el.innerHTML = chips.map((r) => `<button class="chip" type="button" data-f="${r.id}" aria-pressed="${filter === r.id}">
+    ${t(esc(r.name_de), esc(r.name_en))} <span class="count">${r.id === "all" ? people.length : counts[r.id]}</span></button>`).join("");
+  el.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; render(); }));
 }
 
-async function save(select) {
-  const id = select.dataset.id;
-  const person = people.find((p) => p.id === id);
-  const role = select.value;
-  const state = document.querySelector(`[data-state="${id}"]`);
-  if (role === "admin" && !confirm(document.documentElement.lang === "de"
-      ? `${person.display_name} zum Admin machen? Admins können auch dir Rechte wegnehmen.`
-      : `Make ${person.display_name} an admin? Admins can also remove your access.`)) {
-    select.value = person.role; return;
-  }
-  select.disabled = true;
+function fmtTime(iso) {
+  const d = new Date(iso);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  const time = d.toLocaleTimeString(de() ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  return sameDay ? time : d.toLocaleDateString(de() ? "de-DE" : "en-GB", { weekday: "short" }) + " " + time;
+}
+
+function render() {
+  renderFilter();
+  document.getElementById("count").textContent = `(${people.length})`;
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const list = people
+    .filter((p) => filter === "all" || p.role === filter)
+    .filter((p) => !q || (p.display_name || "").toLowerCase().includes(q) || (p.email || "").toLowerCase().includes(q))
+    // neue Besucher zuerst
+    .sort((a, b) => (a.role === "visitor" ? 0 : 1) - (b.role === "visitor" ? 0 : 1));
+  const opts = (sel, withNone) =>
+    (withNone ? `<option value="">—</option>` : "") +
+    roles().map((r) => `<option value="${r.id}" ${sel === r.id ? "selected" : ""}>${esc(de() ? r.name_de : r.name_en)}</option>`).join("");
+
+  document.getElementById("rows").innerHTML = list.map((p) => {
+    const self = p.id === me.id;
+    const tempActive = p.temp_role && p.temp_until && new Date(p.temp_until) > new Date();
+    return `<tr data-id="${p.id}">
+      <td><b>${esc(p.display_name)}</b>${p.role === "visitor" ? ` <span class="role-pill" style="background:var(--peach)">${t("neu?", "new?")}</span>` : ""}${self ? ` <small>(${t("du", "you")})</small>` : ""}</td>
+      <td class="hide-sm">${esc(p.email)}</td>
+      <td class="hide-sm">${new Date(p.created_at).toLocaleDateString(de() ? "de-DE" : "en-GB")}</td>
+      <td><select data-f="role">${opts(p.role)}</select></td>
+      <td><div class="temp">
+        ${tempActive
+          ? `<span class="role-pill">⏱ ${roleName(p.temp_role)}</span> <small>${t("bis", "until")} ${fmtTime(p.temp_until)}</small>
+             <button class="btn ghost small" type="button" data-f="temp-end">${t("Beenden", "End")}</button>`
+          : `<select data-f="temp-role">${opts("", true)}</select>
+             <select data-f="temp-hours">${DURATIONS.map((h) => `<option value="${h}" ${h === 24 ? "selected" : ""}>${h} h</option>`).join("")}</select>
+             <button class="btn alt small" type="button" data-f="temp-start">${t("Geben", "Grant")}</button>`}
+      </div></td>
+      <td><input type="checkbox" data-f="admin" ${p.is_admin ? "checked" : ""} ${self ? `disabled title="${de() ? "Eigene Admin-Rechte kann man nicht entfernen" : "You can't remove your own admin"}"` : ""}></td>
+      <td class="state"></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7">${t("Niemand gefunden.", "Nobody found.")}</td></tr>`;
+
+  document.querySelectorAll("#rows tr[data-id]").forEach((tr) => {
+    const id = tr.dataset.id;
+    const p = people.find((x) => x.id === id);
+    const q = (f) => tr.querySelector(`[data-f="${f}"]`);
+    q("role").addEventListener("change", (e) => save(tr, p, { role: e.target.value }));
+    q("admin").addEventListener("change", (e) => {
+      if (e.target.checked && !confirm(de() ? `${p.display_name} zum Admin machen? Admins können alle Rechte ändern.` : `Make ${p.display_name} an admin? Admins can change all permissions.`)) {
+        e.target.checked = false; return;
+      }
+      save(tr, p, { is_admin: e.target.checked });
+    });
+    q("temp-start")?.addEventListener("click", () => {
+      const role = q("temp-role").value;
+      if (!role) { q("temp-role").focus(); return; }
+      const hours = Number(q("temp-hours").value);
+      save(tr, p, { temp_role: role, temp_until: new Date(Date.now() + hours * 3600e3).toISOString() });
+    });
+    q("temp-end")?.addEventListener("click", () => save(tr, p, { temp_role: null, temp_until: null }));
+  });
+}
+
+async function save(tr, person, patch) {
+  const state = tr.querySelector(".state");
+  tr.querySelectorAll("select, input, button").forEach((el) => (el.disabled = true));
   state.textContent = "…";
-  const { data, error } = await sb.from("profiles").update({ role }).eq("id", id).select();
-  select.disabled = false;
-  if (error || !data?.length) {
-    select.value = person.role;
-    state.innerHTML = `<span style="color:#8e2b1c">✗</span>`;
-    alert(error ? error.message : "Keine Berechtigung / Not allowed");
+  const { data, error } = await sb.from("profiles").update(patch).eq("id", person.id).select().single();
+  if (error) {
+    alert(error.message);
+    render();
     return;
   }
-  person.role = role;
-  state.innerHTML = `<span style="color:var(--matcha-dark);font-weight:700">✓</span>`;
-  setTimeout(() => { state.textContent = ""; }, 2000);
+  Object.assign(person, data);
+  render();
+  const s = document.querySelector(`#rows tr[data-id="${person.id}"] .state`);
+  if (s) { s.innerHTML = `<span style="color:var(--matcha-dark);font-weight:700">✓</span>`; setTimeout(() => (s.textContent = ""), 2000); }
+}
+
+// ---------- Rechte-Matrix ----------
+function renderMatrix() {
+  document.getElementById("mhead").innerHTML = `<tr><th>${t("Rolle", "Role")}</th>${PERMS.map((p) => `<th>${t(p.de, p.en)}</th>`).join("")}</tr>`;
+  document.getElementById("mrows").innerHTML = roles().map((r) => `<tr data-role="${r.id}">
+    <td><b>${t(esc(r.name_de), esc(r.name_en))}</b></td>
+    ${PERMS.map((p) => `<td><input type="checkbox" data-perm="${p.id}" ${r[p.id] ? "checked" : ""} aria-label="${esc(r.name_de)}: ${p.de}"></td>`).join("")}
+  </tr>`).join("");
+  document.querySelectorAll("#mrows input").forEach((box) => box.addEventListener("change", async () => {
+    const roleId = box.closest("tr").dataset.role;
+    const perm = box.dataset.perm;
+    box.disabled = true;
+    const { error } = await sb.from("roles").update({ [perm]: box.checked }).eq("id", roleId);
+    box.disabled = false;
+    if (error) { alert(error.message); box.checked = !box.checked; return; }
+    common.ROLES[roleId][perm] = box.checked;
+  }));
 }
 
 start();

@@ -46,19 +46,18 @@
 
 <script type="module">
 import { sb, configured, t, esc, errText, currentProfile, renderUserbar,
-         renderAuth, renderNotConfigured } from "./common.js";
+         renderAuth, renderNotConfigured, roleName } from "./common.js";
 
-const TEAM = ["view", "upload", "admin"];
 const CHANNELS = [
   { id: "gegner",  icon: "⚔️", de: "Gegner",  en: "Opponents",
     dde: "Mit gegnerischen Teams reden", den: "Talk to opposing teams",
-    roles: ["guest", ...TEAM] },
+    perm: "chat_gegner" },
   { id: "team",    icon: "🧋", de: "Team",    en: "Team",
     dde: "Nur für Bubbler Tea", den: "Bubbler Tea only",
-    roles: TEAM },
+    perm: "chat_team" },
   { id: "support", icon: "🛟", de: "Support", en: "Support",
     dde: "Fragen, Hilfe, Freischaltung", den: "Questions, help, access",
-    roles: ["none", "guest", ...TEAM] },
+    perm: "chat_support" },
 ];
 
 const gate = document.getElementById("gate");
@@ -76,9 +75,14 @@ async function start() {
   catch (e) { gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`; return; }
   if (!me) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), me);
-  if (me.role === "admin") document.getElementById("admin-link").hidden = false;
+  if (me.is_admin) document.getElementById("admin-link").hidden = false;
 
-  allowed = CHANNELS.filter((c) => c.roles.includes(me.role));
+  allowed = CHANNELS.filter((c) => me.perms[c.perm]);
+  if (!allowed.length) {
+    gate.innerHTML = `<div class="card center-card" style="text-align:center"><div style="font-size:3rem">💬🔒</div>${t("Für deine Rolle ist gerade kein Chat-Kanal freigeschaltet.", "No chat channel is enabled for your role right now.")}</div>`;
+    document.getElementById("app").hidden = true;
+    return;
+  }
   document.getElementById("app").hidden = false;
   input.placeholder = document.documentElement.lang === "de" ? "Nachricht schreiben… (Enter = senden)" : "Write a message… (Enter = send)";
 
@@ -116,9 +120,9 @@ async function openChannel(id) {
 }
 
 function roleTag(role) {
-  if (TEAM.includes(role)) return `<span class="tag team">Bubbler Tea</span>`;
-  if (role === "guest") return `<span class="tag guest">${t("Gegner", "Opponent")}</span>`;
-  return "";
+  if (!role) return "";
+  const cls = ["team", "sub", "coach", "manager", "exmanager"].includes(role) ? "team" : role === "scrim" ? "guest" : "";
+  return `<span class="tag ${cls}">${roleName(role)}</span>`;
 }
 
 function renderMessages(scroll) {
@@ -132,7 +136,7 @@ function renderMessages(scroll) {
     const sep = day !== lastDay ? `<div class="day">${day}</div>` : "";
     lastDay = day;
     const mine = m.user_id === me.id;
-    const canDel = mine || me.role === "admin";
+    const canDel = mine || me.is_admin;
     const time = d.toLocaleTimeString(de ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit" });
     return `${sep}<div class="m ${mine ? "mine" : ""}">
       <div class="who">${esc(m.author_name || "?")}${roleTag(m.author_role)} · ${time}
