@@ -11,6 +11,7 @@ export const lang = () => document.documentElement.dataset.lang;
 
 export const ROLES = {
   none:   { de: "Keine Rechte", en: "No access" },
+  guest:  { de: "Gegner / Gast", en: "Opponent / guest" },
   view:   { de: "Ansehen", en: "View" },
   upload: { de: "Hochladen", en: "Upload" },
   admin:  { de: "Admin", en: "Admin" },
@@ -147,12 +148,19 @@ export function renderNotConfigured(container) {
 }
 
 export function renderNoAccess(container, profile) {
+  const guest = profile.role === "guest";
   container.innerHTML = `
     <div class="card center-card" style="text-align:center">
-      <div style="font-size:3rem">🧋⏳</div>
-      <h2>${t("Warte auf Freischaltung", "Waiting for approval")}</h2>
-      <p>${t(`Hi ${esc(profile.display_name)}! Dein Konto ist angelegt, aber du hast noch keine Rechte. Sag einem Admin im Team Bescheid, dass er dich freischaltet.`,
-             `Hi ${esc(profile.display_name)}! Your account exists but has no access yet. Ask a team admin to approve you.`)}</p>
-      <button class="btn alt" type="button" onclick="location.reload()">${t("Nochmal prüfen", "Check again")}</button>
+      <div style="font-size:3rem">${guest ? "🧋🔒" : "🧋⏳"}</div>
+      <h2>${guest ? t("Nur fürs Team", "Team only") : t("Warte auf Freischaltung", "Waiting for approval")}</h2>
+      <p>${guest
+        ? t(`Hi ${esc(profile.display_name)}! Diesen Bereich sieht nur das Team. Im Chat kannst du uns im Kanal „Gegner“ schreiben.`,
+            `Hi ${esc(profile.display_name)}! Only the team can see this. You can message us in the “Opponents” chat channel.`)
+        : t(`Hi ${esc(profile.display_name)}! Dein Konto ist angelegt, aber du hast noch keine Rechte. Schreib im Chat-Kanal „Support“, damit ein Admin dich freischaltet.`,
+            `Hi ${esc(profile.display_name)}! Your account exists but has no access yet. Write in the “Support” chat channel so an admin can approve you.`)}</p>
+      <div class="row" style="justify-content:center">
+        <a class="btn" href="chat.html">💬 Chat</a>
+        <button class="btn alt" type="button" onclick="location.reload()">${t("Nochmal prüfen", "Check again")}</button>
+      </div>
     </div>`;
 }

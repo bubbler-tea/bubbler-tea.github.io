@@ -17,6 +17,7 @@
   <div class="navlinks">
     <a href="index.html"><span lang="de">Startseite</span><span lang="en">Home</span></a>
     <a href="comps.html" class="active">Comps</a>
+    <a href="chat.html">Chat</a>
     <a href="admin.html" id="admin-link" hidden><span lang="de">Rechte</span><span lang="en">Permissions</span></a>
     <div class="userbar" id="userbar" hidden></div>
   </div>
@@ -101,7 +102,7 @@ async function start() {
   if (!profile) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), profile);
   if (profile.role === "admin") document.getElementById("admin-link").hidden = false;
-  if (profile.role === "none") return renderNoAccess(gate, profile);
+  if (profile.role === "none" || profile.role === "guest") return renderNoAccess(gate, profile);
 
   app.hidden = false;
   if (profile.role === "upload" || profile.role === "admin") setupUpload();

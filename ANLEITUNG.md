@@ -7,6 +7,7 @@
 | `index.html` | Öffentliche Startseite. Inhalte (Spieler, Erfolge, Termine) stehen unten im `<script>`-Teil und sind leicht änderbar. |
 | `comps.html` | Comps-Seite: Bilder ansehen und hochladen, nur mit Login und Rechten. |
 | `admin.html` | Rechte vergeben (nur für Admins). |
+| `chat.html` | Chat mit den Kanälen Gegner, Team und Support (live). |
 | `config.js` | Supabase-Adresse und öffentlicher Schlüssel. |
 | `supabase-setup.sql` | Datenbank, Rechte und Bildspeicher. Einmal in Supabase ausführen. |
 
@@ -32,10 +33,16 @@
 
 ## Rechte
 
-- **Keine Rechte**: Standard nach Registrierung, sieht nichts.
-- **Ansehen**: sieht alle Comps.
-- **Hochladen**: sieht, lädt hoch, löscht eigene.
-- **Admin**: alles, inklusive Rechte vergeben. Die eigenen Rechte kann man nicht ändern,
+| Rolle | Comps | Chat Gegner | Chat Team | Chat Support |
+|---|---|---|---|---|
+| **Keine Rechte** (Standard nach Registrierung) | – | – | – | ✓ |
+| **Gegner / Gast** | – | ✓ | – | ✓ |
+| **Ansehen** | ansehen | ✓ | ✓ | ✓ |
+| **Hochladen** | ansehen, hochladen, eigene löschen | ✓ | ✓ | ✓ |
+| **Admin** | alles + Rechte vergeben | ✓ | ✓ | ✓ |
+
+Im Chat kann jeder seine eigenen Nachrichten löschen, Admins alle.
+- **Admin** darf außerdem Rechte vergeben. Die eigenen Rechte kann man nicht ändern,
   damit man sich nicht aus Versehen aussperrt.
 
 Die Rechte werden in der Datenbank geprüft (Row Level Security), nicht nur auf der Webseite.

@@ -111,3 +111,40 @@ td select { width: auto; padding: 6px 10px; }
 .legend div { background: var(--cream); border-radius: 14px; padding: 10px 14px; font-size: .92rem; }
 .legend b { display: block; }
 @media (max-width: 640px) { .hide-sm { display: none; } }
+
+/* Chat */
+.chat { display: grid; grid-template-columns: 220px 1fr; gap: 18px; height: calc(100vh - 230px); min-height: 420px; }
+.channels { display: flex; flex-direction: column; gap: 8px; }
+.channel {
+  text-align: left; border: 3px solid var(--milk); background: var(--card); color: var(--sugar); font: inherit;
+  padding: 12px 14px; border-radius: 18px; cursor: pointer; box-shadow: var(--shadow); position: relative;
+}
+.channel b { display: block; font-size: 1.05rem; }
+.channel small { color: var(--sugar-soft); }
+.channel[aria-pressed="true"] { border-color: var(--taro); background: #F7F2FC; }
+.channel .dot { position: absolute; top: 10px; right: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--peach); }
+.chatbox { display: flex; flex-direction: column; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 3px solid var(--milk); overflow: hidden; }
+.chathead { padding: 12px 18px; border-bottom: 2px dashed var(--milk); }
+.chathead b { font-size: 1.15rem; }
+.chathead small { color: var(--sugar-soft); display: block; }
+.messages { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.m { max-width: 78%; align-self: flex-start; }
+.m.mine { align-self: flex-end; text-align: right; }
+.m .who { font-size: .8rem; color: var(--sugar-soft); margin: 0 6px 2px; }
+.m .who .tag { font-weight: 700; padding: 0 7px; border-radius: 999px; background: var(--milk); color: var(--sugar); margin-left: 4px; }
+.m .who .tag.team { background: var(--matcha); }
+.m .who .tag.guest { background: var(--peach); }
+.m .bubble { display: inline-block; text-align: left; padding: 9px 14px; border-radius: 18px 18px 18px 6px; background: var(--cream); border: 2px solid var(--milk); white-space: pre-wrap; word-break: break-word; }
+.m.mine .bubble { background: var(--taro); border-color: var(--taro); border-radius: 18px 18px 6px 18px; }
+.m .del { border: 0; background: transparent; cursor: pointer; opacity: .35; font-size: .85rem; }
+.m .del:hover { opacity: 1; }
+.day { align-self: center; font-size: .8rem; color: var(--sugar-soft); background: var(--cream); padding: 2px 12px; border-radius: 999px; }
+.composer { display: flex; gap: 10px; padding: 12px; border-top: 2px dashed var(--milk); }
+.composer textarea { min-height: 46px; max-height: 140px; resize: none; }
+@media (max-width: 700px) {
+  .chat { grid-template-columns: 1fr; height: auto; }
+  .channels { flex-direction: row; overflow-x: auto; }
+  .channel { flex: 0 0 auto; }
+  .channel small { display: none; }
+  .chatbox { height: calc(100vh - 260px); min-height: 380px; }
+}

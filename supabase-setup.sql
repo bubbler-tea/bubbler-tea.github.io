@@ -5,8 +5,10 @@
 -- =====================================================================
 
 -- Rechte-Stufen:
---   none   = angemeldet, aber noch keine Rechte (Standard nach Registrierung)
---   view   = darf Comps ansehen
+--   none   = angemeldet, aber noch keine Rechte (Standard nach Registrierung).
+--            Darf nur im Chat-Kanal "Support" schreiben.
+--   guest  = Gegner/Gast: Chat-Kanäle "Gegner" und "Support", keine Comps
+--   view   = darf Comps ansehen und im Team-Chat schreiben
 --   upload = darf Comps ansehen, hochladen und eigene löschen
 --   admin  = darf alles und Rechte vergeben
 
@@ -14,9 +16,12 @@ create table if not exists public.profiles (
   id           uuid primary key references auth.users(id) on delete cascade,
   email        text,
   display_name text,
-  role         text not null default 'none' check (role in ('none','view','upload','admin')),
+  role         text not null default 'none',
   created_at   timestamptz not null default now()
 );
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('none','guest','view','upload','admin'));
 
 create table if not exists public.comps (
   id            uuid primary key default gen_random_uuid(),
@@ -119,6 +124,67 @@ create policy "comps bilder loeschen" on storage.objects for delete to authentic
   using (bucket_id = 'comps' and (
     public.my_role() = 'admin'
     or (public.my_role() = 'upload' and (storage.foldername(name))[1] = auth.uid()::text)));
+
+-- ---------- Chat ----------
+-- Kanäle: support = alle Angemeldeten, gegner = Gäste + Team, team = nur Team
+create table if not exists public.messages (
+  id          bigint generated always as identity primary key,
+  channel     text not null check (channel in ('gegner','team','support')),
+  body        text not null check (char_length(trim(body)) between 1 and 1000),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  author_name text,
+  author_role text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists messages_channel_time on public.messages (channel, created_at desc);
+
+create or replace function public.can_chat(ch text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select case ch
+    when 'support' then auth.uid() is not null
+    when 'gegner'  then public.my_role() in ('guest','view','upload','admin')
+    when 'team'    then public.my_role() in ('view','upload','admin')
+    else false end
+$$;
+
+create or replace function public.set_message_author()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  new.user_id := auth.uid();
+  new.created_at := now();
+  select display_name, role into new.author_name, new.author_role
+    from public.profiles where id = auth.uid();
+  return new;
+end $$;
+
+drop trigger if exists messages_set_author on public.messages;
+create trigger messages_set_author
+  before insert on public.messages
+  for each row execute function public.set_message_author();
+
+alter table public.messages enable row level security;
+revoke all on public.messages from anon;
+grant select, insert, delete on public.messages to authenticated;
+
+drop policy if exists "chat lesen" on public.messages;
+create policy "chat lesen" on public.messages for select to authenticated
+  using (public.can_chat(channel));
+
+drop policy if exists "chat schreiben" on public.messages;
+create policy "chat schreiben" on public.messages for insert to authenticated
+  with check (public.can_chat(channel));
+
+drop policy if exists "chat loeschen" on public.messages;
+create policy "chat loeschen" on public.messages for delete to authenticated
+  using (public.my_role() = 'admin' or (user_id = auth.uid() and public.can_chat(channel)));
+
+-- Live-Updates für den Chat einschalten
+do $$ begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages') then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
 
 -- =====================================================================
 -- NACHDEM du dich auf der Webseite registriert hast: dich selbst zum Admin

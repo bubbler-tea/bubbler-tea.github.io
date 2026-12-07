@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat · Bubbler Tea</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧋</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html"><span class="cup">🧋</span> Bubbler Tea</a>
+  <div class="navlinks">
+    <a href="index.html"><span lang="de">Startseite</span><span lang="en">Home</span></a>
+    <a href="comps.html">Comps</a>
+    <a href="chat.html" class="active">Chat</a>
+    <a href="admin.html" id="admin-link" hidden><span lang="de">Rechte</span><span lang="en">Permissions</span></a>
+    <div class="userbar" id="userbar" hidden></div>
+  </div>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-set="de" aria-pressed="true">DE</button>
+    <button type="button" data-set="en" aria-pressed="false">EN</button>
+  </div>
+</nav>
+
+<main>
+  <h1>Chat</h1>
+  <div id="gate"></div>
+
+  <div class="chat" id="app" hidden>
+    <div class="channels" id="channels"></div>
+    <div class="chatbox">
+      <div class="chathead" id="chathead"></div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <textarea id="text" maxlength="1000" rows="1" required></textarea>
+        <button class="btn" type="submit" id="send">➤</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { sb, configured, t, esc, errText, currentProfile, renderUserbar,
+         renderAuth, renderNotConfigured } from "./common.js";
+
+const TEAM = ["view", "upload", "admin"];
+const CHANNELS = [
+  { id: "gegner",  icon: "⚔️", de: "Gegner",  en: "Opponents",
+    dde: "Mit gegnerischen Teams reden", den: "Talk to opposing teams",
+    roles: ["guest", ...TEAM] },
+  { id: "team",    icon: "🧋", de: "Team",    en: "Team",
+    dde: "Nur für Bubbler Tea", den: "Bubbler Tea only",
+    roles: TEAM },
+  { id: "support", icon: "🛟", de: "Support", en: "Support",
+    dde: "Fragen, Hilfe, Freischaltung", den: "Questions, help, access",
+    roles: ["none", "guest", ...TEAM] },
+];
+
+const gate = document.getElementById("gate");
+const box = document.getElementById("messages");
+const input = document.getElementById("text");
+let me = null;
+let current = null;
+let allowed = [];
+const cache = {};          // channel -> messages[]
+const unread = new Set();
+
+async function start() {
+  if (!configured) return renderNotConfigured(gate);
+  try { me = await currentProfile(); }
+  catch (e) { gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`; return; }
+  if (!me) return renderAuth(gate);
+  renderUserbar(document.getElementById("userbar"), me);
+  if (me.role === "admin") document.getElementById("admin-link").hidden = false;
+
+  allowed = CHANNELS.filter((c) => c.roles.includes(me.role));
+  document.getElementById("app").hidden = false;
+  input.placeholder = document.documentElement.lang === "de" ? "Nachricht schreiben… (Enter = senden)" : "Write a message… (Enter = send)";
+
+  const wanted = new URLSearchParams(location.search).get("k");
+  await openChannel((allowed.find((c) => c.id === wanted) || allowed[0]).id);
+  subscribe();
+}
+
+function renderChannels() {
+  const el = document.getElementById("channels");
+  el.innerHTML = allowed.map((c) => `
+    <button class="channel" type="button" data-ch="${c.id}" aria-pressed="${c.id === current}">
+      ${unread.has(c.id) ? `<span class="dot" title="neu"></span>` : ""}
+      <b>${c.icon} ${t(c.de, c.en)}</b><small>${t(c.dde, c.den)}</small>
+    </button>`).join("");
+  el.querySelectorAll(".channel").forEach((b) => b.addEventListener("click", () => openChannel(b.dataset.ch)));
+}
+
+async function openChannel(id) {
+  current = id;
+  unread.delete(id);
+  history.replaceState(null, "", "?k=" + id);
+  const c = CHANNELS.find((x) => x.id === id);
+  document.getElementById("chathead").innerHTML = `<b>${c.icon} ${t(c.de, c.en)}</b><small>${t(c.dde, c.den)}</small>`;
+  renderChannels();
+  if (!cache[id]) {
+    box.innerHTML = `<p>${t("Lade…", "Loading…")}</p>`;
+    const { data, error } = await sb.from("messages").select("*").eq("channel", id)
+      .order("created_at", { ascending: false }).limit(150);
+    if (error) { box.innerHTML = `<div class="msg err">${errText(error)}</div>`; return; }
+    cache[id] = data.reverse();
+  }
+  renderMessages(true);
+  input.focus();
+}
+
+function roleTag(role) {
+  if (TEAM.includes(role)) return `<span class="tag team">Bubbler Tea</span>`;
+  if (role === "guest") return `<span class="tag guest">${t("Gegner", "Opponent")}</span>`;
+  return "";
+}
+
+function renderMessages(scroll) {
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const list = cache[current] || [];
+  const de = document.documentElement.lang === "de";
+  let lastDay = "";
+  box.innerHTML = list.length ? list.map((m) => {
+    const d = new Date(m.created_at);
+    const day = d.toLocaleDateString(de ? "de-DE" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const sep = day !== lastDay ? `<div class="day">${day}</div>` : "";
+    lastDay = day;
+    const mine = m.user_id === me.id;
+    const canDel = mine || me.role === "admin";
+    const time = d.toLocaleTimeString(de ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+    return `${sep}<div class="m ${mine ? "mine" : ""}">
+      <div class="who">${esc(m.author_name || "?")}${roleTag(m.author_role)} · ${time}
+        ${canDel ? `<button class="del" type="button" data-del="${m.id}" title="${de ? "Löschen" : "Delete"}">🗑️</button>` : ""}</div>
+      <div class="bubble">${esc(m.body)}</div>
+    </div>`;
+  }).join("") : `<div class="empty"><div class="big">💬</div>${t("Noch keine Nachrichten. Schreib die erste!", "No messages yet. Write the first one!")}</div>`;
+
+  box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => del(Number(b.dataset.del))));
+  if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+async function del(id) {
+  if (!confirm(document.documentElement.lang === "de" ? "Nachricht löschen?" : "Delete message?")) return;
+  const { error } = await sb.from("messages").delete().eq("id", id);
+  if (error) return alert(error.message);
+  removeLocal(id);
+}
+
+function removeLocal(id) {
+  for (const ch in cache) cache[ch] = cache[ch].filter((m) => m.id !== id);
+  renderMessages(false);
+}
+
+function subscribe() {
+  sb.channel("chat")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: m }) => {
+      if (!cache[m.channel]) { if (m.channel !== current) { unread.add(m.channel); renderChannels(); } return; }
+      if (cache[m.channel].some((x) => x.id === m.id)) return;
+      cache[m.channel].push(m);
+      if (m.channel === current) renderMessages(m.user_id === me.id);
+      else { unread.add(m.channel); renderChannels(); }
+    })
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, ({ old }) => removeLocal(old.id))
+    .subscribe();
+}
+
+// Senden
+document.getElementById("composer").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const body = input.value.trim();
+  if (!body) return;
+  const btn = document.getElementById("send");
+  btn.disabled = true;
+  const { data, error } = await sb.from("messages").insert({ channel: current, body }).select().single();
+  btn.disabled = false;
+  if (error) return alert(error.message);
+  input.value = "";
+  input.style.height = "";
+  if (!cache[current].some((x) => x.id === data.id)) cache[current].push(data);
+  renderMessages(true);
+  input.focus();
+});
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("composer").requestSubmit(); }
+});
+input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; });
+
+start();
+</script>
+</body>
+</html>
