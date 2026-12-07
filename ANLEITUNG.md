@@ -21,7 +21,7 @@
    - **Confirm email** ausschalten (empfohlen; Supabase verschickt kostenlos nur sehr wenige Mails pro Stunde.
      Ohne Freischaltung durch einen Admin sieht ein neues Konto sowieso nichts.)
 4. **Authentication** → **URL Configuration**:
-   - Site URL: `https://b0rke.github.io/bubbler-tea/`
+   - Site URL: `https://bubbler-tea.github.io/`
 5. **Project Settings** → **API** (bzw. **Data API** und **API Keys**):
    Project URL und den **anon / publishable** Key kopieren und in `config.js` eintragen.
    Den **service_role / secret** Key niemals in die Webseite schreiben!
