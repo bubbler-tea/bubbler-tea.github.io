@@ -153,6 +153,7 @@
   }
   .player-body { padding: 16px 20px 20px; }
   .player-body h3 { margin: 0; font-size: 1.4rem; }
+  .aka { color: var(--sugar-soft); font-size: .9rem; margin-top: -2px; }
   .role { color: var(--taro-dark); font-weight: 600; margin-bottom: 10px; }
   .player dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: .95rem; }
   .player dt { color: var(--sugar-soft); }
@@ -402,13 +403,13 @@
    Jeder Text hat eine deutsche (de) und eine englische (en) Fassung.
    ===================================================================== */
 
-// title = Titel unter dem Namen. badge = Abzeichen oben rechts (optional).
+// aka = Spitzname (optional). title = Titel unter dem Namen. badge = Abzeichen oben rechts (optional).
 // weapons = Liste der Hauptwaffen (optional), z. B. ["Splattershot", "Carbon Roller"]
 const PLAYERS = [
   { name: "Tourkku",              badge: "Captain",    title: "Cooler Jail",        weapons: ["Tri-Slosher Nouveau", "Inkline Tri-Stringer", ".96 Gal"] },
   { name: "DabeSweater",          badge: "Co-Captain", title: "Support",            weapons: ["Mini Splatling (all kits)", "Heavy Splatling (all kits)"] },
-  { name: "BJoe",                                     title: "Carbon :D",          weapons: [] },
-  { name: "Stupid gay catgirl",                        title: "Smart Gay Catgirl",  weapons: [] },
+  { name: "BJoe",                                     title: "Carbon :D",          weapons: ["Carbon Roller Deco", "N-ZAP '85", "Splash-o-matic"] },
+  { name: "Stupid gay catgirl", aka: "Lumi",           title: "Smart Gay Catgirl",  weapons: ["Dread Wringer (both kits)", "Splatana Stamper (all kits)"] },
   { name: "Borke",                                     title: "Creature!!",         weapons: [] },
 ];
 
@@ -450,6 +451,7 @@ document.getElementById("players").innerHTML = PLAYERS.map((p) => `
     </div>
     <div class="player-body">
       <h3>${esc(p.name)}</h3>
+      ${p.aka ? `<div class="aka">aka ${esc(p.aka)}</div>` : ""}
       ${p.title ? `<div class="role">${esc(p.title)}</div>` : ""}
       ${p.weapons && p.weapons.length ? `<dl><dt>${t({ de: "Waffen", en: "Weapons" })}</dt><dd>${p.weapons.map(esc).join(", ")}</dd></dl>` : ""}
     </div>
