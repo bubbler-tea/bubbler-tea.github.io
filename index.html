@@ -137,6 +137,9 @@
   .player:hover { transform: translateY(-6px) rotate(-1deg); }
   .player-top { height: 120px; display: grid; place-items: center; position: relative; }
   .pfp { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(90,59,44,.18); }
+  .others-title { margin: 44px 0 16px; font-size: 1.5rem; }
+  .others .player-top { height: 90px; }
+  .others .player-top svg { width: 70px; height: 70px; }
   .player-top svg { width: 92px; height: 92px; }
   .player:nth-child(5n+1) .player-top { background: var(--taro); }
   .player:nth-child(5n+2) .player-top { background: var(--matcha); }
@@ -314,6 +317,8 @@
       <h2 data-i18n="nav.team"></h2>
       <p class="lead" data-i18n="team.lead"></p>
       <div class="players" id="players"></div>
+      <h3 class="others-title" data-i18n="team.others"></h3>
+      <div class="players others" id="others"></div>
     </div>
   </section>
 
@@ -394,6 +399,13 @@ const PLAYERS = [
   { name: "Borke", img: "img/borke.png", bg: "#667D4F",                                     title: "Creature!!",         weapons: ["Enperry Splat Dualies", "Forge Splattershot Pro", "S-BLAST '91", "Dynamo Roller"] },
 ];
 
+// Weitere Leute unter dem Team (gleiche Felder wie oben möglich)
+const OTHERS = [
+  { name: "Alex" },
+  { name: "Narco" },
+  { name: "AvaQuava" },
+];
+
 // Länder im Team (Kürzel siehe FLAGS weiter unten)
 const COUNTRIES = ["fi", "it", "de", "gb", "ch", "es"];
 
@@ -431,7 +443,7 @@ const weaponItem = (w) => {
   const m = w.match(/^(.*?)\s*\((.+)\)$/);
   return m ? `<li>${esc(m[1])} <span class="kit">${esc(m[2])}</span></li>` : `<li>${esc(w)}</li>`;
 };
-document.getElementById("players").innerHTML = PLAYERS.map((p) => `
+const card = (p) => `
   <article class="player">
     <div class="player-top"${p.bg ? ` style="background:${esc(p.bg)}"` : ""}>
       ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}
@@ -443,7 +455,10 @@ document.getElementById("players").innerHTML = PLAYERS.map((p) => `
       ${p.title ? `<div class="role">${esc(p.title)}</div>` : ""}
       ${p.weapons && p.weapons.length ? `<div class="wlabel">${th("team.weapons")}</div><ul class="weapons">${p.weapons.map(weaponItem).join("")}</ul>` : ""}
     </div>
-  </article>`).join("");
+  </article>`;
+document.getElementById("players").innerHTML = PLAYERS.map(card).join("");
+document.getElementById("others").innerHTML = OTHERS.map(card).join("");
+if (!OTHERS.length) document.querySelector(".others-title").hidden = true;
 
 // Flaggen als kleine SVGs (Windows zeigt Flaggen-Emojis nicht an)
 const FLAGS = {

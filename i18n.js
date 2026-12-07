@@ -49,6 +49,7 @@
     "about.tournaments": ["Turniere gespielt", "tournaments played", "pelattua turnausta", "tornei giocati", "torneos jugados", "大会に出場"],
     "about.countries":   ["Länder, ein Team", "countries, one team", "maata, yksi tiimi", "paesi, un solo team", "países, un equipo", "か国、ひとつのチーム"],
     "team.lead":    ["Fünf Perlen, ein Becher.", "Five pearls, one cup.", "Viisi helmeä, yksi muki.", "Cinque perle, un solo bicchiere.", "Cinco perlas, un vaso.", "5つのタピオカ、ひとつのカップ。"],
+    "team.others":  ["Others", "Others", "Muut", "Altri", "Otros", "その他"],
     "team.weapons": ["Waffen", "Weapons", "Aseet", "Armi", "Armas", "ブキ"],
     "results.title": ["Turniere & Erfolge", "Tournaments & results", "Turnaukset & tulokset", "Tornei & risultati", "Torneos y resultados", "大会と戦績"],
     "results.lead":  ["Unsere bisherigen Platzierungen.", "Our placements so far.", "Tähänastiset sijoituksemme.", "I nostri piazzamenti finora.", "Nuestras posiciones hasta ahora.", "これまでの成績です。"],
