@@ -384,14 +384,14 @@
    kann man ergänzen, sonst wird Englisch angezeigt.
    ===================================================================== */
 
-// img = Profilbild im Ordner img/ (optional, sonst Platzhalter-Figur). aka = Spitzname (optional). title = Titel unter dem Namen. badge = Abzeichen oben rechts (optional).
+// bg = Hintergrundfarbe hinter dem Bild (optional). img = Profilbild im Ordner img/ (optional, sonst Platzhalter-Figur). aka = Spitzname (optional). title = Titel unter dem Namen. badge = Abzeichen oben rechts (optional).
 // weapons = Liste der Hauptwaffen (optional), z. B. ["Splattershot", "Carbon Roller"]
 const PLAYERS = [
-  { name: "Tourkku", img: "img/tourkku.png",              badge: "Captain",    title: "Cooler Jail",        weapons: ["Tri-Slosher Nouveau", "Inkline Tri-Stringer", ".96 Gal"] },
-  { name: "DabeSweater", img: "img/dabe.png",          badge: "Co-Captain", title: "Support",            weapons: ["Mini Splatling (all kits)", "Heavy Splatling (all kits)"] },
-  { name: "BJoe", img: "img/bjoe.png",                                     title: "Carbon :D",          weapons: ["Carbon Roller Deco", "N-ZAP '85", "Splash-o-matic"] },
-  { name: "Stupid gay catgirl", img: "img/lumi.png", aka: "Lumi",           title: "Smart Gay Catgirl",  weapons: ["Dread Wringer (all kits)", "Splatana Stamper (all kits)"] },
-  { name: "Borke", img: "img/borke.png",                                     title: "Creature!!",         weapons: ["Enperry Splat Dualies", "Forge Splattershot Pro", "S-BLAST '91", "Dynamo Roller"] },
+  { name: "Tourkku", img: "img/tourkku.png", bg: "#5C6482",              badge: "Captain",    title: "Cooler Jail",        weapons: ["Tri-Slosher Nouveau", "Inkline Tri-Stringer", ".96 Gal"] },
+  { name: "DabeSweater", img: "img/dabe.png", bg: "linear-gradient(160deg, #1C1A1E 55%, #4A1616)",          badge: "Co-Captain", title: "Support",            weapons: ["Mini Splatling (all kits)", "Heavy Splatling (all kits)"] },
+  { name: "BJoe", img: "img/bjoe.png", bg: "#D38BAE",                                     title: "Carbon :D",          weapons: ["Carbon Roller Deco", "N-ZAP '85", "Splash-o-matic"] },
+  { name: "Stupid gay catgirl", img: "img/lumi.png", bg: "#A99BD0", aka: "Lumi",           title: "Smart Gay Catgirl",  weapons: ["Dread Wringer (all kits)", "Splatana Stamper (all kits)"] },
+  { name: "Borke", img: "img/borke.png", bg: "#667D4F",                                     title: "Creature!!",         weapons: ["Enperry Splat Dualies", "Forge Splattershot Pro", "S-BLAST '91", "Dynamo Roller"] },
 ];
 
 // Länder im Team (Kürzel siehe FLAGS weiter unten)
@@ -433,7 +433,7 @@ const weaponItem = (w) => {
 };
 document.getElementById("players").innerHTML = PLAYERS.map((p) => `
   <article class="player">
-    <div class="player-top">
+    <div class="player-top"${p.bg ? ` style="background:${esc(p.bg)}"` : ""}>
       ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}
       ${p.img ? `<img class="pfp" src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : `<svg aria-hidden="true"><use href="#avatar"/></svg>`}
     </div>
