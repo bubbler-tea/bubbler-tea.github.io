@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,53 +10,45 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<script src="i18n.js"></script>
 </head>
 <body>
 <nav>
   <a class="brand" href="index.html"><span class="cup">🧋</span> Bubbler Tea</a>
   <div class="navlinks">
-    <a href="index.html"><span lang="de">Startseite</span><span lang="en">Home</span></a>
+    <a href="index.html" data-i18n="nav.home"></a>
     <a href="comps.html" class="active">Comps</a>
-    <a href="chat.html">Chat</a>
-    <a href="admin.html" id="admin-link" hidden><span lang="de">Rechte</span><span lang="en">Permissions</span></a>
+    <a href="chat.html" data-i18n="nav.chat"></a>
+    <a href="admin.html" id="admin-link" hidden data-i18n="nav.perms"></a>
     <div class="userbar" id="userbar" hidden></div>
   </div>
-  <div class="lang" role="group" aria-label="Sprache / Language">
-    <button type="button" data-set="de" aria-pressed="true">DE</button>
-    <button type="button" data-set="en" aria-pressed="false">EN</button>
-  </div>
+  <select class="langsel"></select>
 </nav>
 
 <main>
   <h1>Comps</h1>
-  <p class="lead">
-    <span lang="de">Unsere Team-Aufstellungen, Strategien und Screenshots. Nur für freigeschaltete Mitglieder.</span>
-    <span lang="en">Our team compositions, strategies and screenshots. Approved members only.</span>
-  </p>
+  <p class="lead" data-i18n="comps.lead"></p>
 
   <div id="gate"></div>
 
   <div id="app" hidden>
     <details class="card" id="upload-card" hidden>
-      <summary style="cursor:pointer;font-weight:700;font-size:1.2rem">
-        ➕ <span lang="de">Neue Comp hochladen</span><span lang="en">Upload a new comp</span>
-      </summary>
+      <summary style="cursor:pointer;font-weight:700;font-size:1.2rem">➕ <span data-i18n="comps.new"></span></summary>
       <form id="up-form">
-        <label for="up-files"><span lang="de">Bilder</span><span lang="en">Images</span></label>
+        <label for="up-files" data-i18n="comps.images"></label>
         <div class="dropzone" id="drop" tabindex="0" role="button">
-          <span lang="de">Bilder hierher ziehen oder klicken (PNG, JPG, WEBP, GIF, max. 10 MB)</span>
-          <span lang="en">Drop images here or click (PNG, JPG, WEBP, GIF, max 10 MB)</span>
+          <span data-i18n="comps.drop"></span>
           <input id="up-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
           <div class="previews" id="previews"></div>
         </div>
-        <label for="up-title"><span lang="de">Titel</span><span lang="en">Title</span></label>
+        <label for="up-title" data-i18n="comps.title"></label>
         <input id="up-title" maxlength="80" required>
-        <label for="up-mode"><span lang="de">Modus</span><span lang="en">Mode</span></label>
+        <label for="up-mode" data-i18n="comps.mode"></label>
         <select id="up-mode"></select>
-        <label for="up-notes"><span lang="de">Notizen (optional)</span><span lang="en">Notes (optional)</span></label>
+        <label for="up-notes" data-i18n="comps.notes"></label>
         <textarea id="up-notes" maxlength="500"></textarea>
         <div class="row mt">
-          <button class="btn" type="submit" id="up-btn"><span lang="de">Hochladen</span><span lang="en">Upload</span></button>
+          <button class="btn" type="submit" id="up-btn" data-i18n="comps.uploadBtn"></button>
         </div>
         <div id="up-msg" hidden></div>
       </form>
@@ -72,18 +64,11 @@
 </dialog>
 
 <script type="module">
-import { sb, configured, t, esc, msg, errText, currentProfile, renderUserbar,
+import { sb, configured, t, tr, esc, locale, msg, errText, currentProfile, renderUserbar,
          renderAuth, renderNotConfigured, renderNoAccess } from "./common.js";
 
-const MODES = [
-  { id: "turf",    de: "Revierkampf",       en: "Turf War" },
-  { id: "zones",   de: "Herrschaft",        en: "Splat Zones" },
-  { id: "tower",   de: "Turmkommando",      en: "Tower Control" },
-  { id: "rain",    de: "Operation Goldfisch", en: "Rainmaker" },
-  { id: "clams",   de: "Muschelchaos",      en: "Clam Blitz" },
-  { id: "other",   de: "Sonstiges",         en: "Other" },
-];
-const modeName = (id) => { const m = MODES.find((x) => x.id === id) || MODES.at(-1); return t(m.de, m.en); };
+const MODES = ["turf", "zones", "tower", "rain", "clams", "other"];
+const modeName = (id) => t("mode." + (MODES.includes(id) ? id : "other"));
 
 const gate = document.getElementById("gate");
 const app = document.getElementById("app");
@@ -112,7 +97,7 @@ async function start() {
 // ---------- Anzeigen ----------
 async function load() {
   const grid = document.getElementById("grid");
-  grid.innerHTML = `<p>${t("Lade…", "Loading…")}</p>`;
+  grid.innerHTML = `<p>${t("loading")}</p>`;
   const { data, error } = await sb.from("comps").select("*").order("created_at", { ascending: false });
   if (error) { grid.innerHTML = `<div class="msg err">${errText(error)}</div>`; return; }
   comps = data;
@@ -128,10 +113,10 @@ async function load() {
 
 function renderFilters() {
   const used = new Set(comps.map((c) => c.mode));
-  const chips = [{ id: "all", de: "Alle", en: "All" }, ...MODES.filter((m) => used.has(m.id))];
+  const chips = ["all", ...MODES.filter((m) => used.has(m))];
   const el = document.getElementById("filters");
   el.innerHTML = chips.map((m) =>
-    `<button class="chip" type="button" data-f="${m.id}" aria-pressed="${filter === m.id}">${t(m.de, m.en)}</button>`).join("");
+    `<button class="chip" type="button" data-f="${m}" aria-pressed="${filter === m}">${m === "all" ? t("comps.all") : modeName(m)}</button>`).join("");
   el.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; renderFilters(); render(); }));
 }
 
@@ -143,23 +128,20 @@ function render() {
   const grid = document.getElementById("grid");
   const list = filter === "all" ? comps : comps.filter((c) => c.mode === filter);
   if (!list.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">🧋</div>${t("Noch keine Comps hier.", "No comps here yet.")}</div>`;
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">🧋</div>${t("comps.empty")}</div>`;
     return;
   }
-  grid.innerHTML = list.map((c) => {
-    const date = new Date(c.created_at).toLocaleDateString(document.documentElement.lang === "de" ? "de-DE" : "en-GB");
-    return `
+  grid.innerHTML = list.map((c) => `
     <article class="comp">
       <button class="thumb" type="button" data-open="${c.id}"><img src="${esc(c.url)}" alt="${esc(c.title)}" loading="lazy"></button>
       <div class="body">
         <div><span class="mode-tag">${modeName(c.mode)}</span></div>
         <h3>${esc(c.title)}</h3>
-        <div class="meta">${esc(c.uploader_name || "?")} · ${date}</div>
+        <div class="meta">${esc(c.uploader_name || "?")} · ${esc(new Date(c.created_at).toLocaleDateString(locale))}</div>
         ${c.notes ? `<p class="notes">${esc(c.notes)}</p>` : ""}
-        ${canDelete(c) ? `<div class="actions"><button class="btn danger" type="button" data-del="${c.id}">${t("Löschen", "Delete")}</button></div>` : ""}
+        ${canDelete(c) ? `<div class="actions"><button class="btn danger" type="button" data-del="${c.id}">${t("delete")}</button></div>` : ""}
       </div>
-    </article>`;
-  }).join("");
+    </article>`).join("");
 
   grid.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
     const c = comps.find((x) => x.id === b.dataset.open);
@@ -172,8 +154,7 @@ function render() {
 
 async function remove(id, btn) {
   const c = comps.find((x) => x.id === id);
-  const q = document.documentElement.lang === "de" ? `„${c.title}“ wirklich löschen?` : `Really delete "${c.title}"?`;
-  if (!confirm(q)) return;
+  if (!confirm(tr("comps.confirmDel", { title: c.title }))) return;
   btn.disabled = true;
   const { error } = await sb.from("comps").delete().eq("id", id);
   if (error) { alert(error.message); btn.disabled = false; return; }
@@ -187,7 +168,7 @@ async function remove(id, btn) {
 function setupUpload() {
   document.getElementById("upload-card").hidden = false;
   const sel = document.getElementById("up-mode");
-  sel.innerHTML = MODES.map((m) => `<option value="${m.id}">${m.de} / ${m.en}</option>`).join("");
+  sel.innerHTML = MODES.map((m) => `<option value="${m}">${modeName(m)}</option>`).join("");
 
   const input = document.getElementById("up-files");
   const drop = document.getElementById("drop");
@@ -209,9 +190,9 @@ function setupUpload() {
     ev.preventDefault();
     const out = document.getElementById("up-msg");
     const btn = document.getElementById("up-btn");
-    if (!files.length) return msg(out, "err", t("Bitte mindestens ein Bild auswählen.", "Please choose at least one image."));
+    if (!files.length) return msg(out, "err", t("comps.choose"));
     const big = files.find((f) => f.size > 10 * 1024 * 1024);
-    if (big) return msg(out, "err", t(`${esc(big.name)} ist größer als 10 MB.`, `${esc(big.name)} is larger than 10 MB.`));
+    if (big) return msg(out, "err", t("comps.tooBig", { name: big.name }));
 
     const title = document.getElementById("up-title").value.trim();
     const mode = sel.value;
@@ -220,7 +201,7 @@ function setupUpload() {
     try {
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        msg(out, "info", t(`Lade hoch… ${i + 1} von ${files.length}`, `Uploading… ${i + 1} of ${files.length}`));
+        msg(out, "info", t("comps.uploading", { i: i + 1, n: files.length }));
         const ext = (f.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
         const path = `${profile.id}/${crypto.randomUUID()}.${ext}`;
         const { error: sErr } = await sb.storage.from("comps").upload(path, f, { contentType: f.type });
@@ -230,7 +211,7 @@ function setupUpload() {
         });
         if (dErr) { await sb.storage.from("comps").remove([path]); throw dErr; }
       }
-      msg(out, "ok", t("Hochgeladen! 🧋", "Uploaded! 🧋"));
+      msg(out, "ok", t("comps.done"));
       ev.target.reset();
       setFiles([]);
       await load();

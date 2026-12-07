@@ -8,6 +8,7 @@
 | `comps.html` | Comps-Seite: Bilder ansehen und hochladen, nur mit Login und Rechten. |
 | `admin.html` | Rechte vergeben (nur für Admins). |
 | `chat.html` | Chat mit den Kanälen Gegner, Team und Support (live). |
+| `i18n.js` | Alle festen Texte in 6 Sprachen (Deutsch, English, Suomi, Italiano, Español, 日本語). |
 | `config.js` | Supabase-Adresse und öffentlicher Schlüssel. |
 | `supabase-setup.sql` | Datenbank, Rechte und Bildspeicher. Einmal in Supabase ausführen. |
 

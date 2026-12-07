@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,25 +10,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<script src="i18n.js"></script>
 </head>
 <body>
 <nav>
   <a class="brand" href="index.html"><span class="cup">🧋</span> Bubbler Tea</a>
   <div class="navlinks">
-    <a href="index.html"><span lang="de">Startseite</span><span lang="en">Home</span></a>
+    <a href="index.html" data-i18n="nav.home"></a>
     <a href="comps.html">Comps</a>
-    <a href="chat.html" class="active">Chat</a>
-    <a href="admin.html" id="admin-link" hidden><span lang="de">Rechte</span><span lang="en">Permissions</span></a>
+    <a href="chat.html" class="active" data-i18n="nav.chat"></a>
+    <a href="admin.html" id="admin-link" hidden data-i18n="nav.perms"></a>
     <div class="userbar" id="userbar" hidden></div>
   </div>
-  <div class="lang" role="group" aria-label="Sprache / Language">
-    <button type="button" data-set="de" aria-pressed="true">DE</button>
-    <button type="button" data-set="en" aria-pressed="false">EN</button>
-  </div>
+  <select class="langsel"></select>
 </nav>
 
 <main>
-  <h1>Chat</h1>
+  <h1 data-i18n="nav.chat"></h1>
   <div id="gate"></div>
 
   <div class="chat" id="app" hidden>
@@ -37,7 +35,7 @@
       <div class="chathead" id="chathead"></div>
       <div class="messages" id="messages" aria-live="polite"></div>
       <form class="composer" id="composer">
-        <textarea id="text" maxlength="1000" rows="1" required></textarea>
+        <textarea id="text" maxlength="1000" rows="1" required data-i18n-ph="chat.placeholder"></textarea>
         <button class="btn" type="submit" id="send">➤</button>
       </form>
     </div>
@@ -45,20 +43,16 @@
 </main>
 
 <script type="module">
-import { sb, configured, t, esc, errText, currentProfile, renderUserbar,
+import { sb, configured, t, tr, esc, locale, errText, currentProfile, renderUserbar,
          renderAuth, renderNotConfigured, roleName } from "./common.js";
 
 const CHANNELS = [
-  { id: "gegner",  icon: "⚔️", de: "Gegner",  en: "Opponents",
-    dde: "Mit gegnerischen Teams reden", den: "Talk to opposing teams",
-    perm: "chat_gegner" },
-  { id: "team",    icon: "🧋", de: "Team",    en: "Team",
-    dde: "Nur für Bubbler Tea", den: "Bubbler Tea only",
-    perm: "chat_team" },
-  { id: "support", icon: "🛟", de: "Support", en: "Support",
-    dde: "Fragen, Hilfe, Freischaltung", den: "Questions, help, access",
-    perm: "chat_support" },
+  { id: "gegner",  icon: "⚔️", perm: "chat_gegner" },
+  { id: "team",    icon: "🧋", perm: "chat_team" },
+  { id: "support", icon: "🛟", perm: "chat_support" },
 ];
+const chName = (c) => `${c.icon} ${t("chat." + c.id)}`;
+const chDesc = (c) => t("chat." + c.id + "Desc");
 
 const gate = document.getElementById("gate");
 const box = document.getElementById("messages");
@@ -79,12 +73,10 @@ async function start() {
 
   allowed = CHANNELS.filter((c) => me.perms[c.perm]);
   if (!allowed.length) {
-    gate.innerHTML = `<div class="card center-card" style="text-align:center"><div style="font-size:3rem">💬🔒</div>${t("Für deine Rolle ist gerade kein Chat-Kanal freigeschaltet.", "No chat channel is enabled for your role right now.")}</div>`;
-    document.getElementById("app").hidden = true;
+    gate.innerHTML = `<div class="card center-card" style="text-align:center"><div style="font-size:3rem">💬🔒</div>${t("chat.noChannel")}</div>`;
     return;
   }
   document.getElementById("app").hidden = false;
-  input.placeholder = document.documentElement.lang === "de" ? "Nachricht schreiben… (Enter = senden)" : "Write a message… (Enter = send)";
 
   const wanted = new URLSearchParams(location.search).get("k");
   await openChannel((allowed.find((c) => c.id === wanted) || allowed[0]).id);
@@ -95,8 +87,8 @@ function renderChannels() {
   const el = document.getElementById("channels");
   el.innerHTML = allowed.map((c) => `
     <button class="channel" type="button" data-ch="${c.id}" aria-pressed="${c.id === current}">
-      ${unread.has(c.id) ? `<span class="dot" title="neu"></span>` : ""}
-      <b>${c.icon} ${t(c.de, c.en)}</b><small>${t(c.dde, c.den)}</small>
+      ${unread.has(c.id) ? `<span class="dot"></span>` : ""}
+      <b>${chName(c)}</b><small>${chDesc(c)}</small>
     </button>`).join("");
   el.querySelectorAll(".channel").forEach((b) => b.addEventListener("click", () => openChannel(b.dataset.ch)));
 }
@@ -106,10 +98,10 @@ async function openChannel(id) {
   unread.delete(id);
   history.replaceState(null, "", "?k=" + id);
   const c = CHANNELS.find((x) => x.id === id);
-  document.getElementById("chathead").innerHTML = `<b>${c.icon} ${t(c.de, c.en)}</b><small>${t(c.dde, c.den)}</small>`;
+  document.getElementById("chathead").innerHTML = `<b>${chName(c)}</b><small>${chDesc(c)}</small>`;
   renderChannels();
   if (!cache[id]) {
-    box.innerHTML = `<p>${t("Lade…", "Loading…")}</p>`;
+    box.innerHTML = `<p>${t("loading")}</p>`;
     const { data, error } = await sb.from("messages").select("*").eq("channel", id)
       .order("created_at", { ascending: false }).limit(150);
     if (error) { box.innerHTML = `<div class="msg err">${errText(error)}</div>`; return; }
@@ -128,29 +120,28 @@ function roleTag(role) {
 function renderMessages(scroll) {
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const list = cache[current] || [];
-  const de = document.documentElement.lang === "de";
   let lastDay = "";
   box.innerHTML = list.length ? list.map((m) => {
     const d = new Date(m.created_at);
-    const day = d.toLocaleDateString(de ? "de-DE" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
-    const sep = day !== lastDay ? `<div class="day">${day}</div>` : "";
+    const day = d.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+    const sep = day !== lastDay ? `<div class="day">${esc(day)}</div>` : "";
     lastDay = day;
     const mine = m.user_id === me.id;
     const canDel = mine || me.is_admin;
-    const time = d.toLocaleTimeString(de ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+    const time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
     return `${sep}<div class="m ${mine ? "mine" : ""}">
-      <div class="who">${esc(m.author_name || "?")}${roleTag(m.author_role)} · ${time}
-        ${canDel ? `<button class="del" type="button" data-del="${m.id}" title="${de ? "Löschen" : "Delete"}">🗑️</button>` : ""}</div>
+      <div class="who">${esc(m.author_name || "?")}${roleTag(m.author_role)} · ${esc(time)}
+        ${canDel ? `<button class="del" type="button" data-del="${m.id}" title="${esc(tr("delete"))}">🗑️</button>` : ""}</div>
       <div class="bubble">${esc(m.body)}</div>
     </div>`;
-  }).join("") : `<div class="empty"><div class="big">💬</div>${t("Noch keine Nachrichten. Schreib die erste!", "No messages yet. Write the first one!")}</div>`;
+  }).join("") : `<div class="empty"><div class="big">💬</div>${t("chat.empty")}</div>`;
 
   box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => del(Number(b.dataset.del))));
   if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
 }
 
 async function del(id) {
-  if (!confirm(document.documentElement.lang === "de" ? "Nachricht löschen?" : "Delete message?")) return;
+  if (!confirm(tr("chat.confirmDel"))) return;
   const { error } = await sb.from("messages").delete().eq("id", id);
   if (error) return alert(error.message);
   removeLocal(id);
@@ -191,7 +182,11 @@ document.getElementById("composer").addEventListener("submit", async (ev) => {
   input.focus();
 });
 input.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("composer").requestSubmit(); }
+  // isComposing: Enter bestätigt bei japanischer Eingabe erst das Wort, nicht senden
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    document.getElementById("composer").requestSubmit();
+  }
 });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; });
 

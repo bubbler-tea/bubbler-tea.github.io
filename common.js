@@ -1,41 +1,27 @@
 // Gemeinsame Logik: Supabase, Sprache, Login/Registrierung
+// Texte kommen aus i18n.js (muss vor diesem Modul geladen sein).
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 export const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 export const sb = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-export const t = (de, en) => `<span lang="de">${de}</span><span lang="en">${en}</span>`;
-export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const lang = () => document.documentElement.dataset.lang;
+const I = window.I18N;
+export const t = I.th;      // HTML-sicherer Text: t("schluessel", { variablen })
+export const tr = I.tr;     // einfacher Text (confirm, placeholder, title)
+export const esc = I.esc;
+export const locale = I.locale;
 
-export const PERMS = [
-  { id: "comps_view",   de: "Comps ansehen",   en: "View comps" },
-  { id: "comps_upload", de: "Comps hochladen", en: "Upload comps" },
-  { id: "chat_gegner",  de: "Chat Gegner",     en: "Opponents chat" },
-  { id: "chat_team",    de: "Chat Team",       en: "Team chat" },
-  { id: "chat_support", de: "Chat Support",    en: "Support chat" },
-];
+export const PERMS = ["comps_view", "comps_upload", "chat_gegner", "chat_team", "chat_support"];
 
 // Alle Rollen als { id: {name_de, name_en, ...rechte} }
 export let ROLES = {};
-export const roleName = (id) => ROLES[id] ? t(esc(ROLES[id].name_de), esc(ROLES[id].name_en)) : esc(id || "?");
+export const roleText = (id) => (I.has("role." + id) ? tr("role." + id) : (ROLES[id] && (I.lang === "de" ? ROLES[id].name_de : ROLES[id].name_en)) || id || "?");
+export const roleName = (id) => esc(roleText(id));
 
 export function effectiveRole(p) {
   return p.temp_role && p.temp_until && new Date(p.temp_until) > new Date() ? p.temp_role : p.role;
 }
-
-// ---------- Sprache ----------
-function setLang(l) {
-  document.documentElement.dataset.lang = l;
-  document.documentElement.lang = l;
-  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.set === l));
-  try { localStorage.setItem("bt-lang", l); } catch (e) {}
-}
-document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.set)));
-let saved = null;
-try { saved = localStorage.getItem("bt-lang"); } catch (e) {}
-setLang(saved || ((navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en"));
 
 // ---------- Meldungen ----------
 export function msg(el, type, html) {
@@ -45,16 +31,16 @@ export function msg(el, type, html) {
 }
 
 const ERRORS = [
-  [/invalid login credentials/i, "E-Mail oder Passwort falsch.", "Wrong email or password."],
-  [/already registered|already exists/i, "Diese E-Mail ist schon registriert. Bitte anmelden.", "This email is already registered. Please log in."],
-  [/password should be at least/i, "Das Passwort muss mindestens 6 Zeichen haben.", "Password must be at least 6 characters."],
-  [/email not confirmed/i, "Bitte bestätige zuerst deine E-Mail (Link im Postfach).", "Please confirm your email first (check your inbox)."],
-  [/rate limit/i, "Zu viele Versuche. Bitte kurz warten.", "Too many attempts. Please wait a moment."],
+  [/invalid login credentials/i, "err.credentials"],
+  [/already registered|already exists/i, "err.registered"],
+  [/password should be at least/i, "err.pwshort"],
+  [/email not confirmed/i, "err.notconfirmed"],
+  [/rate limit/i, "err.rate"],
 ];
 export function errText(e) {
   const m = String(e?.message || e);
-  for (const [re, de, en] of ERRORS) if (re.test(m)) return t(de, en);
-  return t("Fehler: ", "Error: ") + esc(m);
+  for (const [re, key] of ERRORS) if (re.test(m)) return t(key);
+  return t("err.prefix") + esc(m);
 }
 
 // ---------- Profil ----------
@@ -72,18 +58,18 @@ export async function currentProfile() {
   p.eff = effectiveRole(p);
   p.can_manage = Boolean(p.is_admin || p.can_assign);
   const r = ROLES[p.eff] || {};
-  p.perms = Object.fromEntries(PERMS.map((x) => [x.id, Boolean(p.is_admin || r[x.id])]));
+  p.perms = Object.fromEntries(PERMS.map((x) => [x, Boolean(p.is_admin || r[x])]));
   if (p.perms.comps_upload) p.perms.comps_view = true;
   return p;
 }
 
 export function renderUserbar(el, profile) {
   const temp = profile.eff !== profile.role;
-  const until = temp ? new Date(profile.temp_until).toLocaleTimeString(lang() === "de" ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const until = temp ? new Date(profile.temp_until).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "";
   el.innerHTML = `
     <span>${esc(profile.display_name)}</span>
-    <span class="role-pill" ${temp ? `title="bis/until ${until}"` : ""}>${temp ? "⏱ " : ""}${roleName(profile.eff)}${profile.is_admin ? " · Admin" : ""}</span>
-    <button class="btn ghost small" type="button" id="logout">${t("Abmelden", "Log out")}</button>`;
+    <span class="role-pill" ${temp ? `title="${esc(tr("until", { time: until }))}"` : ""}>${temp ? "⏱ " : ""}${roleName(profile.eff)}${profile.is_admin ? " · Admin" : ""}</span>
+    <button class="btn ghost small" type="button" id="logout">${t("auth.logout")}</button>`;
   el.hidden = false;
   el.querySelector("#logout").addEventListener("click", async () => {
     await sb.auth.signOut();
@@ -95,17 +81,17 @@ export function renderUserbar(el, profile) {
 export function renderAuth(container) {
   container.innerHTML = `
     <div class="card center-card">
-      <h2 id="auth-title">${t("Anmelden", "Log in")}</h2>
+      <h2 id="auth-title"></h2>
       <form id="auth-form">
         <div id="name-wrap" hidden>
-          <label for="a-name">${t("IGN (Name im Spiel)", "IGN (in-game name)")}</label>
+          <label for="a-name">${t("auth.ign")}</label>
           <input id="a-name" maxlength="30" autocomplete="nickname">
         </div>
-        <label for="a-email">${t("E-Mail", "Email")}</label>
+        <label for="a-email">${t("auth.email")}</label>
         <input id="a-email" type="email" required autocomplete="email">
-        <label for="a-pass">${t("Passwort", "Password")}</label>
+        <label for="a-pass">${t("auth.password")}</label>
         <input id="a-pass" type="password" required minlength="6" autocomplete="current-password">
-        <div class="row mt"><button class="btn" id="a-submit" type="submit">${t("Anmelden", "Log in")}</button></div>
+        <div class="row mt"><button class="btn" id="a-submit" type="submit"></button></div>
       </form>
       <div id="a-msg" hidden></div>
       <p class="switch" id="a-switch"></p>
@@ -118,11 +104,11 @@ export function renderAuth(container) {
     $("name-wrap").hidden = !reg;
     $("a-name").required = reg;
     $("a-pass").autocomplete = reg ? "new-password" : "current-password";
-    $("auth-title").innerHTML = reg ? t("Registrieren", "Sign up") : t("Anmelden", "Log in");
-    $("a-submit").innerHTML = reg ? t("Konto erstellen", "Create account") : t("Anmelden", "Log in");
+    $("auth-title").innerHTML = reg ? t("auth.signup") : t("auth.login");
+    $("a-submit").innerHTML = reg ? t("auth.create") : t("auth.login");
     $("a-switch").innerHTML = reg
-      ? `${t("Schon ein Konto?", "Already have an account?")} <a id="a-toggle">${t("Anmelden", "Log in")}</a>`
-      : `${t("Noch kein Konto?", "No account yet?")} <a id="a-toggle">${t("Registrieren", "Sign up")}</a>`;
+      ? `${t("auth.haveAccount")} <a id="a-toggle">${t("auth.login")}</a>`
+      : `${t("auth.noAccount")} <a id="a-toggle">${t("auth.signup")}</a>`;
     $("a-toggle").addEventListener("click", () => { mode = reg ? "login" : "register"; $("a-msg").hidden = true; update(); });
   };
   update();
@@ -141,8 +127,7 @@ export function renderAuth(container) {
         });
         if (error) throw error;
         if (!data.session) {
-          msg($("a-msg"), "ok", t("Fast geschafft! Bestätige deine E-Mail über den Link im Postfach und melde dich dann an.",
-                                  "Almost done! Confirm your email via the link in your inbox, then log in."));
+          msg($("a-msg"), "ok", t("auth.confirmMail"));
           mode = "login"; update();
           return;
         }
@@ -162,22 +147,19 @@ export function renderAuth(container) {
 export function renderNotConfigured(container) {
   container.innerHTML = `
     <div class="card center-card">
-      <h2>${t("Noch nicht eingerichtet", "Not set up yet")}</h2>
-      <p>${t("Die Datenbank ist noch nicht verbunden. Trage die Supabase-Daten in <code>config.js</code> ein (siehe ANLEITUNG.md).",
-             "The database is not connected yet. Add the Supabase details to <code>config.js</code> (see ANLEITUNG.md).")}</p>
+      <h2>${t("nc.title")}</h2>
+      <p>${t("nc.body")}</p>
     </div>`;
 }
 
 export function renderNoAccess(container, profile) {
-  const n = esc(profile.display_name);
   container.innerHTML = `
     <div class="card center-card" style="text-align:center">
       <div style="font-size:3rem">🧋🔒</div>
-      <h2>${t("Nur fürs Team", "Team only")}</h2>
-      <p>${t(`Hi ${n}! Du bist als <b>${esc(ROLES[profile.eff]?.name_de || profile.eff)}</b> dabei. Diesen Bereich sieht nur das Team. Im Chat kannst du trotzdem mitmachen.`,
-             `Hi ${n}! You're here as <b>${esc(ROLES[profile.eff]?.name_en || profile.eff)}</b>. Only the team can see this area, but you can still join the chat.`)}</p>
+      <h2>${t("na.title")}</h2>
+      <p>${t("na.body", { name: profile.display_name, role: roleText(profile.eff) })}</p>
       <div class="row" style="justify-content:center">
-        <a class="btn" href="chat.html">💬 Chat</a>
+        <a class="btn" href="chat.html">💬 ${t("nav.chat")}</a>
       </div>
     </div>`;
 }
