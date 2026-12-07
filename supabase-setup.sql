@@ -253,6 +253,66 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------- Stufe "Rechte vergeben" ----------
+-- Wer can_assign hat, darf Rollen und 24-h-Rollen verteilen, aber keine Admins
+-- ändern, niemanden zum Admin machen, sich selbst nichts geben und keine E-Mails sehen.
+alter table public.profiles add column if not exists can_assign boolean not null default false;
+grant update (can_assign) on public.profiles to authenticated;
+
+create or replace function public.can_assign()
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin or can_assign from public.profiles where id = auth.uid()), false)
+$$;
+
+create or replace function public.list_members()
+returns table (id uuid, display_name text, email text, role text, is_admin boolean,
+               can_assign boolean, temp_role text, temp_until timestamptz, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.can_assign() then raise exception 'Keine Berechtigung'; end if;
+  return query
+    select p.id, p.display_name,
+           case when public.is_admin() then p.email else null end,
+           p.role, p.is_admin, p.can_assign, p.temp_role, p.temp_until, p.created_at
+    from public.profiles p order by p.created_at desc;
+end $$;
+
+create or replace function public.assign_check(target uuid)
+returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.can_assign() then raise exception 'Keine Berechtigung'; end if;
+  if not public.is_admin() then
+    if target = auth.uid() then raise exception 'Du kannst dir selbst keine Rolle geben'; end if;
+    if (select is_admin from public.profiles where id = target) then
+      raise exception 'Admins kann nur ein Admin ändern';
+    end if;
+  end if;
+end $$;
+
+create or replace function public.set_member_role(target uuid, new_role text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assign_check(target);
+  update public.profiles set role = new_role where id = target;
+end $$;
+
+create or replace function public.set_member_temp(target uuid, new_role text, hours int)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assign_check(target);
+  if new_role is null then
+    update public.profiles set temp_role = null, temp_until = null where id = target;
+  else
+    if hours is null or hours < 1 or hours > 24 then raise exception 'Höchstens 24 Stunden'; end if;
+    update public.profiles set temp_role = new_role, temp_until = now() + make_interval(hours => hours) where id = target;
+  end if;
+end $$;
+
+revoke execute on function public.list_members(), public.assign_check(uuid),
+  public.set_member_role(uuid, text), public.set_member_temp(uuid, text, int) from public, anon;
+grant execute on function public.list_members(), public.set_member_role(uuid, text),
+  public.set_member_temp(uuid, text, int) to authenticated;
+
 -- Alte Funktion aus der ersten Version entfernen
 drop function if exists public.my_role();
 

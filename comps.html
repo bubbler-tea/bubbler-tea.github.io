@@ -101,7 +101,7 @@ async function start() {
   }
   if (!profile) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), profile);
-  if (profile.is_admin) document.getElementById("admin-link").hidden = false;
+  if (profile.can_manage) document.getElementById("admin-link").hidden = false;
   if (!profile.perms.comps_view) return renderNoAccess(gate, profile);
 
   app.hidden = false;

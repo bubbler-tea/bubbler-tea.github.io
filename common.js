@@ -70,6 +70,7 @@ export async function currentProfile() {
   ROLES = Object.fromEntries(roles.map((r) => [r.id, r]));
   const p = data || { id: session.user.id, email: session.user.email, display_name: session.user.email, role: "visitor", is_admin: false };
   p.eff = effectiveRole(p);
+  p.can_manage = Boolean(p.is_admin || p.can_assign);
   const r = ROLES[p.eff] || {};
   p.perms = Object.fromEntries(PERMS.map((x) => [x.id, Boolean(p.is_admin || r[x.id])]));
   if (p.perms.comps_upload) p.perms.comps_view = true;

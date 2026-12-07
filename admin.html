@@ -56,10 +56,11 @@
       <div style="overflow-x:auto"><table>
         <thead><tr>
           <th>IGN</th>
-          <th class="hide-sm"><span lang="de">E-Mail</span><span lang="en">Email</span></th>
+          <th class="hide-sm admin-only"><span lang="de">E-Mail</span><span lang="en">Email</span></th>
           <th class="hide-sm"><span lang="de">Seit</span><span lang="en">Since</span></th>
           <th><span lang="de">Rolle</span><span lang="en">Role</span></th>
           <th><span lang="de">Temporär (max. 24 h)</span><span lang="en">Temporary (max 24 h)</span></th>
+          <th title="Rollen verteilen, aber keine Admins / Assign roles, but no admins"><span lang="de">Rechte vergeben</span><span lang="en">Assign roles</span></th>
           <th>Admin</th>
           <th></th>
         </tr></thead>
@@ -67,7 +68,7 @@
       </table></div>
     </div>
 
-    <div class="card mt">
+    <div class="card mt" id="matrix-card">
       <h2><span lang="de">Was darf welche Rolle?</span><span lang="en">What can each role do?</span></h2>
       <p class="count" style="margin-top:-6px">
         <span lang="de">Häkchen setzen oder entfernen, es wird sofort gespeichert. Admins dürfen immer alles.</span>
@@ -99,16 +100,17 @@ async function start() {
   catch (e) { gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`; return; }
   if (!me) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), me);
-  if (!me.is_admin) {
+  if (!me.can_manage) {
     gate.innerHTML = `<div class="card center-card" style="text-align:center"><div style="font-size:3rem">👑🔒</div>
-      <h2>${t("Nur für Admins", "Admins only")}</h2>
-      <p>${t("Diese Seite können nur Admins öffnen.", "Only admins can open this page.")}</p>
+      <h2>${t("Kein Zugriff", "No access")}</h2>
+      <p>${t("Diese Seite können nur Admins und Leute mit „Rechte vergeben“ öffnen.", "Only admins and people with “Assign roles” can open this page.")}</p>
       <a class="btn alt" href="chat.html">💬 Chat</a></div>`;
     return;
   }
   document.getElementById("app").hidden = false;
   document.getElementById("search").addEventListener("input", render);
-  renderMatrix();
+  if (me.is_admin) renderMatrix(); else document.getElementById("matrix-card").hidden = true;
+  if (!me.is_admin) document.querySelectorAll(".admin-only").forEach((el) => el.remove());
   await load();
   setInterval(render, 60000); // abgelaufene temporäre Rollen aktualisieren
 }
@@ -116,7 +118,7 @@ async function start() {
 const roles = () => Object.values(common.ROLES).sort((a, b) => a.sort - b.sort);
 
 async function load() {
-  const { data, error } = await sb.from("profiles").select("*").order("created_at", { ascending: false });
+  const { data, error } = await sb.rpc("list_members");
   if (error) { document.getElementById("rows").innerHTML = `<tr><td colspan="7"><div class="msg err">${errText(error)}</div></td></tr>`; return; }
   people = data;
   render();
@@ -154,58 +156,59 @@ function render() {
 
   document.getElementById("rows").innerHTML = list.map((p) => {
     const self = p.id === me.id;
+    const locked = !me.is_admin && (self || p.is_admin);
+    const dis = locked ? `disabled title="${de() ? (self ? "Eigene Rolle kann nur ein Admin ändern" : "Admins kann nur ein Admin ändern") : (self ? "Only an admin can change your role" : "Only an admin can change admins")}"` : "";
     const tempActive = p.temp_role && p.temp_until && new Date(p.temp_until) > new Date();
     return `<tr data-id="${p.id}">
       <td><b>${esc(p.display_name)}</b>${p.role === "visitor" ? ` <span class="role-pill" style="background:var(--peach)">${t("neu?", "new?")}</span>` : ""}${self ? ` <small>(${t("du", "you")})</small>` : ""}</td>
-      <td class="hide-sm">${esc(p.email)}</td>
+${me.is_admin ? `<td class="hide-sm">${esc(p.email)}</td>` : ""}
       <td class="hide-sm">${new Date(p.created_at).toLocaleDateString(de() ? "de-DE" : "en-GB")}</td>
-      <td><select data-f="role">${opts(p.role)}</select></td>
+      <td><select data-f="role" ${dis}>${opts(p.role)}</select></td>
       <td><div class="temp">
         ${tempActive
           ? `<span class="role-pill">⏱ ${roleName(p.temp_role)}</span> <small>${t("bis", "until")} ${fmtTime(p.temp_until)}</small>
-             <button class="btn ghost small" type="button" data-f="temp-end">${t("Beenden", "End")}</button>`
-          : `<select data-f="temp-role">${opts("", true)}</select>
-             <select data-f="temp-hours">${DURATIONS.map((h) => `<option value="${h}" ${h === 24 ? "selected" : ""}>${h} h</option>`).join("")}</select>
-             <button class="btn alt small" type="button" data-f="temp-start">${t("Geben", "Grant")}</button>`}
+             <button class="btn ghost small" type="button" data-f="temp-end" ${dis}>${t("Beenden", "End")}</button>`
+          : `<select data-f="temp-role" ${dis}>${opts("", true)}</select>
+             <select data-f="temp-hours" ${dis}>${DURATIONS.map((h) => `<option value="${h}" ${h === 24 ? "selected" : ""}>${h} h</option>`).join("")}</select>
+             <button class="btn alt small" type="button" data-f="temp-start" ${dis}>${t("Geben", "Grant")}</button>`}
       </div></td>
-      <td><input type="checkbox" data-f="admin" ${p.is_admin ? "checked" : ""} ${self ? `disabled title="${de() ? "Eigene Admin-Rechte kann man nicht entfernen" : "You can't remove your own admin"}"` : ""}></td>
+      <td><input type="checkbox" data-f="assign" ${p.can_assign || p.is_admin ? "checked" : ""} ${!me.is_admin || p.is_admin ? "disabled" : ""}></td>
+      <td><input type="checkbox" data-f="admin" ${p.is_admin ? "checked" : ""} ${!me.is_admin ? "disabled" : self ? `disabled title="${de() ? "Eigene Admin-Rechte kann man nicht entfernen" : "You can't remove your own admin"}"` : ""}></td>
       <td class="state"></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="7">${t("Niemand gefunden.", "Nobody found.")}</td></tr>`;
+  }).join("") || `<tr><td colspan="8">${t("Niemand gefunden.", "Nobody found.")}</td></tr>`;
 
   document.querySelectorAll("#rows tr[data-id]").forEach((tr) => {
     const id = tr.dataset.id;
     const p = people.find((x) => x.id === id);
     const q = (f) => tr.querySelector(`[data-f="${f}"]`);
-    q("role").addEventListener("change", (e) => save(tr, p, { role: e.target.value }));
+    q("role").addEventListener("change", (e) => save(tr, p, "set_member_role", { target: id, new_role: e.target.value }));
+    q("assign").addEventListener("change", (e) => save(tr, p, null, { can_assign: e.target.checked }));
     q("admin").addEventListener("change", (e) => {
       if (e.target.checked && !confirm(de() ? `${p.display_name} zum Admin machen? Admins können alle Rechte ändern.` : `Make ${p.display_name} an admin? Admins can change all permissions.`)) {
         e.target.checked = false; return;
       }
-      save(tr, p, { is_admin: e.target.checked });
+      save(tr, p, null, { is_admin: e.target.checked });
     });
     q("temp-start")?.addEventListener("click", () => {
       const role = q("temp-role").value;
       if (!role) { q("temp-role").focus(); return; }
       const hours = Number(q("temp-hours").value);
-      save(tr, p, { temp_role: role, temp_until: new Date(Date.now() + hours * 3600e3).toISOString() });
+      save(tr, p, "set_member_temp", { target: id, new_role: role, hours });
     });
-    q("temp-end")?.addEventListener("click", () => save(tr, p, { temp_role: null, temp_until: null }));
+    q("temp-end")?.addEventListener("click", () => save(tr, p, "set_member_temp", { target: id, new_role: null, hours: null }));
   });
 }
 
-async function save(tr, person, patch) {
+async function save(tr, person, fn, args) {
   const state = tr.querySelector(".state");
   tr.querySelectorAll("select, input, button").forEach((el) => (el.disabled = true));
   state.textContent = "…";
-  const { data, error } = await sb.from("profiles").update(patch).eq("id", person.id).select().single();
-  if (error) {
-    alert(error.message);
-    render();
-    return;
-  }
-  Object.assign(person, data);
-  render();
+  const { error } = fn
+    ? await sb.rpc(fn, args)
+    : await sb.from("profiles").update(args).eq("id", person.id);
+  if (error) alert(error.message);
+  await load();
   const s = document.querySelector(`#rows tr[data-id="${person.id}"] .state`);
   if (s) { s.innerHTML = `<span style="color:var(--matcha-dark);font-weight:700">✓</span>`; setTimeout(() => (s.textContent = ""), 2000); }
 }

@@ -75,7 +75,7 @@ async function start() {
   catch (e) { gate.innerHTML = `<div class="card center-card"><div class="msg err">${errText(e)}</div></div>`; return; }
   if (!me) return renderAuth(gate);
   renderUserbar(document.getElementById("userbar"), me);
-  if (me.is_admin) document.getElementById("admin-link").hidden = false;
+  if (me.can_manage) document.getElementById("admin-link").hidden = false;
 
   allowed = CHANNELS.filter((c) => me.perms[c.perm]);
   if (!allowed.length) {
