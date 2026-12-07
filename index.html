@@ -150,6 +150,13 @@
   .player-body h3 { margin: 0; font-size: 1.4rem; }
   .aka { color: var(--sugar-soft); font-size: .9rem; margin-top: -2px; }
   .role { color: var(--taro-dark); font-weight: 600; margin-bottom: 10px; }
+  .wlabel { color: var(--sugar-soft); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 12px 0 6px; }
+  .weapons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .weapons li { background: var(--cream); border-radius: 12px; padding: 6px 12px; font-weight: 600; font-size: .92rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .weapons li::before { content: "🖌️"; font-size: .85rem; margin-right: -2px; }
+  .weapons li { justify-content: flex-start; }
+  .kit { margin-left: auto; background: var(--taro); color: var(--sugar); border-radius: 999px; padding: 1px 8px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  [hidden] { display: none !important; }
   .player dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: .95rem; }
   .player dt { color: var(--sugar-soft); }
   .player dd { margin: 0; font-weight: 500; }
@@ -264,7 +271,7 @@
     <a href="#ueber" data-i18n="nav.about"></a>
     <a href="#team" data-i18n="nav.team"></a>
     <a href="#erfolge" data-i18n="nav.results"></a>
-    <a href="#termine" data-i18n="nav.schedule"></a>
+    <a href="#termine" id="nav-termine" data-i18n="nav.schedule"></a>
     <a href="#kontakt" data-i18n="nav.contact"></a>
     <a href="comps.html">🔒 Comps</a>
     <a href="chat.html">💬 <span data-i18n="nav.chat"></span></a>
@@ -326,11 +333,11 @@
       <h2 data-i18n="sched.title"></h2>
       <p class="lead" data-i18n="sched.lead"></p>
       <div class="sched-grid">
-        <div class="panel">
+        <div class="panel" id="events-panel">
           <h3 data-i18n="sched.upcoming"></h3>
           <div id="events"></div>
         </div>
-        <div class="panel">
+        <div class="panel" id="training-panel">
           <h3 data-i18n="sched.weekly"></h3>
           <div id="training"></div>
         </div>
@@ -402,17 +409,14 @@ const RESULTS = [
 ];
 
 // Datum als JJJJ-MM-TT. Vergangene Termine werden automatisch ausgegraut.
+// Leer lassen, wenn nichts feststeht – dann wird der Kasten (oder der ganze Bereich) ausgeblendet.
+// Beispiel: { date: "2027-01-10", time: "17:00", title: { de: "Winter Cup", en: "Winter Cup" }, info: { de: "Gruppenphase", en: "Group stage" } },
 const EVENTS = [
-  { date: "2026-12-13", time: "19:00", title: { de: "Platzhalter Winter Cup", en: "Placeholder Winter Cup" }, info: { de: "Gruppenphase", en: "Group stage" } },
-  { date: "2026-12-20", time: "18:00", title: { de: "Scrim gegen Team Platzhalter", en: "Scrim vs. Team Placeholder" }, info: { de: "Best of 5", en: "Best of 5" } },
-  { date: "2027-01-10", time: "17:00", title: { de: "Platzhalter Neujahrs-Turnier", en: "Placeholder New Year Tournament" }, info: { de: "Anmeldung offen", en: "Sign-ups open" } },
 ];
 
 // day: 1 = Montag … 7 = Sonntag. what: Schlüssel aus i18n.js oder eigener Text { de, en }
+// Beispiel: { day: 3, time: "18:00 – 20:00", what: "train.practice" },  (train.scrims, train.vod)
 const TRAINING = [
-  { day: 3, time: "18:00 – 20:00", what: "train.practice" },
-  { day: 5, time: "19:00 – 21:00", what: "train.scrims" },
-  { day: 7, time: "16:00 – 17:30", what: "train.vod" },
 ];
 
 /* ===================================================================== */
@@ -421,6 +425,11 @@ const { tr, th, has, pick, locale } = window.I18N;
 const esc = window.I18N.esc;
 const text = (x) => (typeof x === "string" && has(x) ? th(x) : esc(pick(x)));
 
+// "Mini Splatling (all kits)" -> Name + kleines Kit-Schild
+const weaponItem = (w) => {
+  const m = w.match(/^(.*?)\s*\((.+)\)$/);
+  return m ? `<li>${esc(m[1])} <span class="kit">${esc(m[2])}</span></li>` : `<li>${esc(w)}</li>`;
+};
 document.getElementById("players").innerHTML = PLAYERS.map((p) => `
   <article class="player">
     <div class="player-top">
@@ -431,7 +440,7 @@ document.getElementById("players").innerHTML = PLAYERS.map((p) => `
       <h3>${esc(p.name)}</h3>
       ${p.aka ? `<div class="aka">aka ${esc(p.aka)}</div>` : ""}
       ${p.title ? `<div class="role">${esc(p.title)}</div>` : ""}
-      ${p.weapons && p.weapons.length ? `<dl><dt>${th("team.weapons")}</dt><dd>${p.weapons.map(esc).join(", ")}</dd></dl>` : ""}
+      ${p.weapons && p.weapons.length ? `<div class="wlabel">${th("team.weapons")}</div><ul class="weapons">${p.weapons.map(weaponItem).join("")}</ul>` : ""}
     </div>
   </article>`).join("");
 
@@ -486,6 +495,14 @@ document.getElementById("training").innerHTML = TRAINING.map((x) => `
       <small>${esc(x.time)}</small>
     </div>
   </div>`).join("");
+
+// Leere Kästen ausblenden; ist alles leer, verschwindet der ganze Bereich samt Menüpunkt
+if (!EVENTS.length) document.getElementById("events-panel").hidden = true;
+if (!TRAINING.length) document.getElementById("training-panel").hidden = true;
+if (!EVENTS.length && !TRAINING.length) {
+  document.getElementById("termine").hidden = true;
+  document.getElementById("nav-termine").hidden = true;
+}
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
