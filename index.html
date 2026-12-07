@@ -136,9 +136,10 @@
   }
   .player:hover { transform: translateY(-6px) rotate(-1deg); }
   .player-top { height: 120px; display: grid; place-items: center; position: relative; }
-  .pfp { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(90,59,44,.18); }
+  .pfp { background: #fff; width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(90,59,44,.18); }
   .others-title { margin: 44px 0 16px; font-size: 1.5rem; }
   .others .player-top { height: 90px; }
+  .others .pfp { width: 72px; height: 72px; }
   .others .player-top svg { width: 70px; height: 70px; }
   .player-top svg { width: 92px; height: 92px; }
   .player:nth-child(5n+1) .player-top { background: var(--taro); }
@@ -401,9 +402,9 @@ const PLAYERS = [
 
 // Weitere Leute unter dem Team (gleiche Felder wie oben möglich)
 const OTHERS = [
-  { name: "Alex",     title: "Ex-/Manager" },
-  { name: "Narco",    title: "Ex-/Coach" },
-  { name: "AvaQuava", title: "Ex-/Manager" },
+  { name: "Alex",     img: "img/alex.png",  bg: "#86C45A", title: "Ex-/Manager" },
+  { name: "Narco",    img: "img/narco.png", bg: "#4F7BDB", title: "Ex-/Coach" },
+  { name: "AvaQuava", img: "img/ava.png",   bg: "#7E52B8", title: "Ex-/Manager" },
 ];
 
 // Länder im Team (Kürzel siehe FLAGS weiter unten)
