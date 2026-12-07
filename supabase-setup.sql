@@ -165,6 +165,8 @@ create trigger messages_set_author
 alter table public.messages enable row level security;
 revoke all on public.messages from anon;
 grant select, insert, delete on public.messages to authenticated;
+grant usage on schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 
 drop policy if exists "chat lesen" on public.messages;
 create policy "chat lesen" on public.messages for select to authenticated
